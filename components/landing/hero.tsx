@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ArrowRight, PlayCircle, Shield, BarChart3, Activity } from 'lucide-react'
-import { motion, useScroll, useTransform } from 'framer-motion'
+import Image from 'next/image'
+import { motion, useScroll, useTransform, useMotionValue, useSpring } from 'framer-motion'
 import { fadeInUpVariant, fadeInUpMobile, buttonClickVariant, floatingVariant, viewportConfig } from './animation-constants'
 import { useRef } from 'react'
 import { useMobile } from '@/hooks/use-mobile'
@@ -16,6 +17,30 @@ export function Hero() {
         target: containerRef,
         offset: ["start start", "end start"]
     })
+
+    const mouseX = useMotionValue(0)
+    const mouseY = useMotionValue(0)
+    const mouseXSpring = useSpring(mouseX, { stiffness: 300, damping: 30 })
+    const mouseYSpring = useSpring(mouseY, { stiffness: 300, damping: 30 })
+    const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["4deg", "-4deg"])
+    const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-4deg", "4deg"])
+
+    const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+        const rect = e.currentTarget.getBoundingClientRect()
+        const width = rect.width
+        const height = rect.height
+        const mouseXPos = e.clientX - rect.left
+        const mouseYPos = e.clientY - rect.top
+        const xPct = mouseXPos / width - 0.5
+        const yPct = mouseYPos / height - 0.5
+        mouseX.set(xPct)
+        mouseY.set(yPct)
+    }
+
+    const handleMouseLeave = () => {
+        mouseX.set(0)
+        mouseY.set(0)
+    }
 
     // Disable parallax on mobile
     const y = useTransform(scrollYProgress, [0, 1], isMobile ? [0, 0] : [0, 200])
@@ -143,95 +168,75 @@ export function Hero() {
                         </div>
                     </motion.div>
 
-                    {/* --- RIGHT CONTENT (3D MOCKUP) --- */}
+                    {/* --- RIGHT CONTENT (HQ DASHBOARD IMAGE) --- */}
                     <motion.div
                         style={{ y, opacity }}
                         className="relative hidden lg:block perspective-1000"
                     >
+                        {/* Custom Fade-in & Float wrapper */}
                         <motion.div
-                            variants={floatingVariant}
-                            animate="animate"
-                            initial="initial"
+                            initial={{ opacity: 0, y: 30 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
                         >
-                            <div className="relative z-10 rounded-2xl border border-white/10 bg-[#0f172a]/90 backdrop-blur-xl shadow-2xl overflow-hidden aspect-[4/3] group transform transition-transform duration-700 hover:scale-[1.01] hover:shadow-[0_20px_60px_rgba(79,70,229,0.15)]">
+                            <motion.div
+                                animate={{ y: [0, -12, 0] }}
+                                transition={{ repeat: Infinity, duration: 6, ease: "easeInOut" }}
+                            >
+                                <motion.div
+                                    onMouseMove={handleMouseMove}
+                                    onMouseLeave={handleMouseLeave}
+                                    style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+                                    whileHover={{ scale: 1.12, filter: "blur(0px) brightness(1.1)", boxShadow: "0 50px 140px rgba(124,92,255,0.4), 0 0 80px rgba(139,92,246,0.25)" }}
+                                    initial={{ filter: "blur(0.5px) brightness(0.92)", scale: 1.08 }}
+                                    animate={{
+                                        filter: "blur(0.5px) brightness(0.92)",
+                                        scale: 1.08,
+                                        boxShadow: [
+                                            "0 40px 120px rgba(124,92,255,0.2), 0 0 40px rgba(139,92,246,0.1)",
+                                            "0 40px 120px rgba(124,92,255,0.35), 0 0 60px rgba(139,92,246,0.2)",
+                                            "0 40px 120px rgba(124,92,255,0.2), 0 0 40px rgba(139,92,246,0.1)"
+                                        ]
+                                    }}
+                                    transition={{
+                                        duration: 0.5,
+                                        ease: [0.25, 0.46, 0.45, 0.94],
+                                        boxShadow: { duration: 4, repeat: Infinity, ease: "easeInOut" }
+                                    }}
+                                    className="relative z-10 rounded-[24px] border border-white/10 bg-[#0f172a]/90 shadow-[0_40px_120px_rgba(124,92,255,0.25)] overflow-hidden contrast-105 cursor-pointer"
+                                >
+                                    {/* Noise Text Overlay */}
+                                    <div className="absolute inset-0 z-20 pointer-events-none mix-blend-overlay opacity-30" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }} />
 
-                                {/* Glossy Reflection Overlay */}
-                                <div className="absolute inset-0 bg-gradient-to-tr from-white/[0.05] via-transparent to-transparent pointer-events-none z-20" />
-
-                                {/* Browser Bezel */}
-                                <div className="h-10 border-b border-white/5 bg-[#0a0a0a] flex items-center px-4 gap-2">
-                                    <div className="flex gap-2 opacity-50">
-                                        <div className="h-3 w-3 rounded-full bg-red-500" />
-                                        <div className="h-3 w-3 rounded-full bg-yellow-500" />
-                                        <div className="h-3 w-3 rounded-full bg-green-500" />
+                                    {/* Image Container */}
+                                    <div className="relative aspect-[16/10] w-full bg-[#111827]">
+                                        <Image
+                                            src="/dashboard-preview.jpg"
+                                            alt="HopeRising Dashboard Preview"
+                                            fill
+                                            className="object-cover object-left-top"
+                                            priority
+                                            sizes="(max-width: 1280px) 50vw, 800px"
+                                        />
                                     </div>
-                                    <div className="ml-4 h-6 px-3 bg-[#1e293b] rounded text-[10px] text-slate-500 flex items-center w-64 border border-white/5">
-                                        hoperising.app/dashboard
-                                    </div>
-                                </div>
 
-                                {/* Dashboard UI */}
-                                <div className="p-8 grid grid-cols-12 gap-6 h-full bg-[#0b0f19]">
+                                    {/* Hover Shine Effect */}
+                                    <motion.div
+                                        className="absolute inset-0 z-30 pointer-events-none"
+                                        initial={{ opacity: 0 }}
+                                        whileHover={{ opacity: 1 }}
+                                        transition={{ duration: 0.4 }}
+                                        style={{ background: "linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.05) 45%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.05) 55%, transparent 60%)" }}
+                                    />
 
-                                    {/* Sidebar Area */}
-                                    <div className="hidden xl:block col-span-3 border-r border-white/5 pr-6 space-y-6">
-                                        <div className="h-8 w-24 bg-white/5 rounded-md animate-pulse" />
-                                        <div className="space-y-3">
-                                            {[1, 2, 3, 4].map(i => <div key={i} className="h-8 w-full bg-white/[0.02] rounded-md" />)}
-                                        </div>
-                                    </div>
-
-                                    {/* Main Area */}
-                                    <div className="col-span-12 xl:col-span-9 grid grid-cols-2 gap-6 content-start">
-                                        {/* Box 1 */}
-                                        <div className="p-5 rounded-2xl bg-[#131b2c] border border-white/5 relative overflow-hidden group/card hover:border-indigo-500/30 transition-colors">
-                                            <div className="absolute top-0 right-0 p-4 opacity-10"><Shield className="h-12 w-12 text-indigo-500" /></div>
-                                            <div className="text-xs font-semibold text-indigo-400 uppercase tracking-widest mb-1 flex items-center gap-2">
-                                                <Shield className="h-3 w-3" /> Streak
-                                            </div>
-                                            <div className="text-4xl font-bold text-white mb-1">14 Days</div>
-                                        </div>
-
-                                        {/* Box 2 */}
-                                        <div className="p-5 rounded-2xl bg-[#131b2c] border border-white/5 relative overflow-hidden group/card hover:border-blue-500/30 transition-colors">
-                                            <div className="absolute top-0 right-0 p-4 opacity-10"><Activity className="h-12 w-12 text-blue-500" /></div>
-                                            <div className="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1 flex items-center gap-2">
-                                                <Activity className="h-3 w-3" /> Focus Score
-                                            </div>
-                                            <div className="text-4xl font-bold text-white mb-1">92%</div>
-                                        </div>
-
-                                        {/* Chart Area */}
-                                        <div className="col-span-2 bg-[#131b2c] border border-white/5 rounded-2xl p-6 h-64 relative overflow-hidden">
-                                            <div className="flex justify-between items-center mb-8">
-                                                <div className="flex items-center gap-2 text-slate-300 font-medium">
-                                                    <BarChart3 className="h-4 w-4 text-slate-500" /> Dopamine Baseline
-                                                </div>
-                                                <div className="text-xs bg-green-500/10 text-green-400 px-2 py-1 rounded border border-green-500/20">
-                                                    +15% vs Last Week
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-end justify-between gap-3 h-32 px-2">
-                                                {[35, 50, 45, 70, 60, 85, 95].map((h, i) => (
-                                                    <motion.div
-                                                        key={i}
-                                                        initial={{ height: 0 }}
-                                                        whileInView={{ height: `${h}%` }}
-                                                        viewport={{ once: true }}
-                                                        transition={{ duration: 1, delay: 0.5 + (i * 0.1) }}
-                                                        className={`flex-1 rounded-t-md relative ${i >= 5 ? 'bg-gradient-to-t from-indigo-600 to-purple-500 shadow-[0_0_15px_rgba(99,102,241,0.3)]' : 'bg-slate-700/50'}`}
-                                                    />
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                                    {/* Subtle Overlay Glow */}
+                                    <div className="absolute inset-0 bg-gradient-to-tr from-purple-500/10 via-transparent to-indigo-500/5 pointer-events-none z-10" />
+                                </motion.div>
+                            </motion.div>
                         </motion.div>
 
-                        {/* Back Glow for Mockup */}
-                        <div className="absolute inset-0 bg-indigo-500/10 blur-[100px] -z-10 rounded-full transform translate-y-10" />
+                        {/* Ambient Radial Blur Behind Dashboard */}
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-purple-600/15 blur-[120px] -z-10 rounded-full pointer-events-none" />
                     </motion.div>
 
                 </div>

@@ -58,18 +58,18 @@ export function FinalCTA() {
                         </p>
 
                         {/* --- Floating Action Dock --- */}
-                        <div className="relative group scale-100 md:scale-110 transition-transform duration-500">
+                        <div className="relative group scale-100 md:scale-110 transition-transform duration-500 w-full sm:w-auto px-4 sm:px-0">
                             {/* Glassmorphism Container */}
-                            <div className="relative z-10 p-2 pr-3 pl-3 bg-white/[0.03] backdrop-blur-2xl border border-white/10 rounded-full flex flex-col sm:flex-row items-center gap-2 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.5)] ring-1 ring-white/5">
+                            <div className="relative z-10 p-2 sm:pr-3 sm:pl-3 bg-white/[0.03] backdrop-blur-2xl border border-white/10 rounded-[2rem] sm:rounded-full flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.5)] ring-1 ring-white/5">
 
                                 {/* Primary CTA - Glowing Button */}
-                                <Link href="/signup">
-                                    <motion.div variants={buttonClickVariant} whileHover="hover" whileTap="tap">
+                                <Link href="/signup" className="w-full sm:w-auto">
+                                    <motion.div variants={buttonClickVariant} whileHover="hover" whileTap="tap" className="w-full">
                                         <Button
                                             size="lg"
-                                            className="h-16 px-10 text-lg bg-white text-[#0f172a] hover:bg-slate-50 rounded-full font-bold shadow-[0_0_30px_rgba(255,255,255,0.15)] hover:shadow-[0_0_40px_rgba(255,255,255,0.25)] transition-all duration-300 group/btn relative overflow-hidden"
+                                            className="h-14 sm:h-16 w-full px-8 sm:px-10 text-base sm:text-lg bg-white text-[#0f172a] hover:bg-slate-50 rounded-full font-bold shadow-[0_0_30px_rgba(255,255,255,0.15)] hover:shadow-[0_0_40px_rgba(255,255,255,0.25)] transition-all duration-300 group/btn relative overflow-hidden flex items-center justify-center"
                                         >
-                                            <span className="relative z-10 flex items-center gap-2">
+                                            <span className="relative z-10 flex items-center justify-center gap-2">
                                                 Start Free Today
                                                 <ArrowRight className="h-5 w-5 text-indigo-600 transition-transform group-hover/btn:translate-x-1" />
                                             </span>
@@ -81,14 +81,14 @@ export function FinalCTA() {
                                 <div className="hidden sm:block w-px h-8 bg-white/10 mx-2" />
 
                                 {/* Secondary CTA */}
-                                <Link href="#how-it-works">
-                                    <motion.div variants={buttonClickVariant} whileHover="hover" whileTap="tap">
+                                <Link href="#how-it-works" className="w-full sm:w-auto">
+                                    <motion.div variants={buttonClickVariant} whileHover="hover" whileTap="tap" className="w-full">
                                         <Button
                                             variant="ghost"
                                             size="lg"
-                                            className="h-16 px-8 text-lg text-slate-300 hover:text-white hover:bg-white/5 rounded-full transition-colors font-medium flex items-center gap-3"
+                                            className="h-14 sm:h-16 w-full px-6 sm:px-8 text-base sm:text-lg text-slate-300 hover:text-white hover:bg-white/5 rounded-full transition-colors font-medium flex items-center justify-center gap-3"
                                         >
-                                            <PlayCircle className="h-6 w-6 text-indigo-400 group-hover:text-indigo-300 transition-colors" />
+                                            <PlayCircle className="h-5 w-5 sm:h-6 sm:w-6 text-indigo-400 group-hover:text-indigo-300 transition-colors" />
                                             See How It Works
                                         </Button>
                                     </motion.div>

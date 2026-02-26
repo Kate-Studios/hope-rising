@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { fadeInUpVariant, staggerContainerVariant, viewportConfig } from './animation-constants'
-import { ShieldAlert, Twitter, Instagram, Github } from 'lucide-react'
+import { ShieldAlert, Twitter, Instagram, Github, Lock, CreditCard, UserX, FileCheck } from 'lucide-react'
 
 export function Footer() {
     return (
@@ -31,9 +31,9 @@ export function Footer() {
                             </div>
                             <span className="text-xl font-bold text-white tracking-tight">HopeRising</span>
                         </div>
-                        <p className="text-slate-500 text-sm max-w-xs leading-relaxed">
-                            Recovery. Clarity. Strength. <br />
-                            We build tools for men who want to regain control of their lives and reach their full potential.
+                        <p className="text-slate-400 text-sm max-w-xs leading-relaxed font-light">
+                            <span className="font-semibold text-slate-300 block mb-2">Recovery. Clarity. Strength.</span>
+                            Private, science-based recovery system built for focus-driven men.
                         </p>
                         <div className="flex space-x-4">
                             <Link href="#" className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors border border-white/5">
@@ -100,6 +100,32 @@ export function Footer() {
                     </motion.div>
                 </motion.div>
 
+                {/* Trust Indicators Row */}
+                <motion.div
+                    variants={fadeInUpVariant}
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={viewportConfig}
+                    className="border-t border-white/5 py-8 mt-4 grid grid-cols-2 md:grid-cols-4 gap-4"
+                >
+                    <div className="flex items-center justify-center gap-2 text-slate-500 text-xs font-medium">
+                        <Lock className="h-4 w-4 text-slate-600" />
+                        <span>256-bit Encryption</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-2 text-slate-500 text-xs font-medium">
+                        <CreditCard className="h-4 w-4 text-slate-600" />
+                        <span>Secure Payments</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-2 text-slate-500 text-xs font-medium">
+                        <UserX className="h-4 w-4 text-slate-600" />
+                        <span>Anonymous Usage</span>
+                    </div>
+                    <div className="flex items-center justify-center gap-2 text-slate-500 text-xs font-medium">
+                        <FileCheck className="h-4 w-4 text-slate-600" />
+                        <span>GDPR Compliant</span>
+                    </div>
+                </motion.div>
+
                 <motion.div
                     variants={fadeInUpVariant}
                     initial="hidden"
@@ -107,12 +133,15 @@ export function Footer() {
                     viewport={viewportConfig}
                     className="border-t border-white/5 pt-8 flex flex-col md:flex-row justify-between items-center gap-4"
                 >
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-slate-600 font-medium">
                         © {new Date().getFullYear()} HopeRising Labs Inc. All rights reserved.
                     </p>
-                    <div className="flex items-center gap-2">
-                        <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="text-xs text-slate-500">All Systems Operational</span>
+                    <div className="flex items-center gap-2 bg-[#0f172a] border border-white/5 px-3 py-1.5 rounded-full shadow-lg">
+                        <span className="relative flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        </span>
+                        <span className="text-xs text-slate-400 font-medium">All Systems Operational</span>
                     </div>
                 </motion.div>
             </div >

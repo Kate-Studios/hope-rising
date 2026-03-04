@@ -7,6 +7,7 @@ import { FreeFeatures } from '@/components/landing/FreeFeatures'
 import { ProPreview } from '@/components/landing/ProPreview'
 import { Screenshots } from '@/components/landing/Screenshots'
 import { Roadmap } from '@/components/landing/Roadmap'
+import { Testimonials } from '@/components/landing/testimonials'
 import { Pricing } from '@/components/landing/pricing'
 import { FAQ } from '@/components/landing/faq'
 import { FinalCTA } from '@/components/landing/FinalCTA'
@@ -28,6 +29,7 @@ export default function Home() {
         <Screenshots />
         <Roadmap />
         <DemoVideo />
+        <Testimonials />
         <Pricing />
         <FAQ />
         <FinalCTA />

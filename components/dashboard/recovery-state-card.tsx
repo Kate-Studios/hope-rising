@@ -65,9 +65,9 @@ export function RecoveryStateCard() {
 
     if (loading) {
         return (
-            <Card className="h-full p-6 bg-slate-900/40 backdrop-blur-xl border-white/5 animate-pulse">
-                <div className="h-4 w-24 bg-slate-800 rounded mb-4" />
-                <div className="h-8 w-16 bg-slate-800 rounded mb-2" />
+            <Card className="h-full min-h-[160px] p-6 bg-slate-900/40 backdrop-blur-xl border-white/5 animate-pulse shadow-2xl">
+                <div className="h-4 w-24 bg-slate-800 rounded mb-6" />
+                <div className="h-8 w-16 bg-slate-800 rounded mb-4" />
                 <div className="h-4 w-32 bg-slate-800 rounded" />
             </Card>
         )
@@ -78,7 +78,7 @@ export function RecoveryStateCard() {
             color: 'text-emerald-400',
             bg: 'bg-emerald-500/10',
             border: 'border-emerald-500/20',
-            shadow: 'shadow-emerald-500/10',
+            shadow: 'shadow-[0_0_15px_rgba(16,185,129,0.15)]',
             icon: CheckCircle,
             label: 'Stable'
         },
@@ -86,7 +86,7 @@ export function RecoveryStateCard() {
             color: 'text-amber-400',
             bg: 'bg-amber-500/10',
             border: 'border-amber-500/20',
-            shadow: 'shadow-amber-500/10',
+            shadow: 'shadow-[0_0_15px_rgba(245,158,11,0.15)]',
             icon: Shield,
             label: 'Caution'
         },
@@ -94,7 +94,7 @@ export function RecoveryStateCard() {
             color: 'text-red-400',
             bg: 'bg-red-500/10',
             border: 'border-red-500/20',
-            shadow: 'shadow-red-500/10',
+            shadow: 'shadow-[0_0_20px_rgba(239,68,68,0.25)]',
             icon: AlertTriangle,
             label: 'High Risk'
         }
@@ -105,27 +105,31 @@ export function RecoveryStateCard() {
 
     return (
         <Card className={cn(
-            "h-full p-6 backdrop-blur-xl border transition-all duration-500",
-            "bg-slate-900/40 border-white/10",
-            risk === 'HIGH' && "animate-pulse shadow-[0_0_30px_rgba(239,68,68,0.2)]"
+            "h-full flex flex-col justify-between p-6 backdrop-blur-xl transition-all duration-300",
+            "bg-linear-to-br from-slate-900/80 to-slate-900/40 border-white/5 hover:border-white/10 shadow-2xl",
+            risk === 'HIGH' ? "animate-pulse border-red-500/30" : "hover:shadow-emerald-500/10"
         )}>
-            <div className="flex items-start justify-between mb-4">
-                <h3 className="font-semibold text-slate-200">Recovery State</h3>
-                <Icon className={cn("h-5 w-5", state.color)} />
-            </div>
-
-            <div className="flex items-center gap-3 mb-2">
-                <div className={cn(
-                    "px-3 py-1 rounded-full text-xs font-bold border",
-                    state.bg, state.color, state.border, state.shadow
-                )}>
-                    {state.label}
+            <div>
+                <div className="flex items-start justify-between mb-4">
+                    <h3 className="text-sm font-medium text-slate-300">Recovery State</h3>
+                    <Icon className={cn("h-4 w-4", state.color)} />
                 </div>
             </div>
 
-            <p className="text-sm text-slate-400 mt-2">
-                {reason}
-            </p>
+            <div className="mt-auto">
+                <div className="flex items-center gap-3 mb-3">
+                    <div className={cn(
+                        "px-3 py-1.5 rounded-full text-xs font-bold border tracking-wide",
+                        state.bg, state.color, state.border, state.shadow
+                    )}>
+                        {state.label}
+                    </div>
+                </div>
+
+                <p className="text-xs text-slate-400 font-medium leading-relaxed">
+                    {reason}
+                </p>
+            </div>
         </Card>
     )
 }

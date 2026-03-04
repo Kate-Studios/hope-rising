@@ -30,6 +30,14 @@ const faqs = [
         q: "What methods do you use?",
         a: "We combine neuroscience education, habit replacement therapy, and cognitive behavioral tools.",
     },
+    {
+        q: "Do I have to give up porn forever?",
+        a: "Our goal is to help you break the cycle of compulsive use. For some, that means lifelong abstinence. For others, it's about regaining control. The mandatory first step for anyone is a 30-day reset.",
+    },
+    {
+        q: "What if I relapse?",
+        a: "A slip is a common part of the recovery journey. HopeRising's urge tracker and daily journal are specifically designed to help you analyze slips as data, remove the shame, and build a stronger system for next time.",
+    },
 ]
 
 export function FAQ() {

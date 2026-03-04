@@ -117,7 +117,7 @@ export function Hero() {
                                         className="relative h-14 px-10 text-lg bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white rounded-full font-bold shadow-[0_0_20px_rgba(124,58,237,0.4)] hover:shadow-[0_0_40px_rgba(124,58,237,0.6)] transition-all duration-300 group overflow-hidden border border-white/10"
                                     >
                                         <span className="relative z-10 flex items-center">
-                                            Start Recovery Now
+                                            Start Free Reset
                                             <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform text-indigo-200 group-hover:text-white" />
                                         </span>
                                         {/* Shimmer Effect - Desktop only */}

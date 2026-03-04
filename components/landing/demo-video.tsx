@@ -10,7 +10,7 @@ export function DemoVideo() {
     const [isModalOpen, setIsModalOpen] = useState(false)
 
     // REPLACE THIS WITH YOUR ACTUAL YOUTUBE VIDEO ID
-    const YOUTUBE_VIDEO_ID = "dQw4w9WgXcQ" // Placeholder
+    const YOUTUBE_VIDEO_ID = "_VIKJBHxMOA"
 
     return (
         <section className="relative py-28 overflow-hidden bg-[#0f172a] flex flex-col items-center border-t border-white/5">

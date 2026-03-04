@@ -104,7 +104,7 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="space-y-8 max-w-7xl mx-auto pb-24">
+        <div className="space-y-10 max-w-7xl mx-auto pb-32">
             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 relative">
                 <div>
                     <h2 className="text-3xl font-bold tracking-tight text-white mb-2">Dashboard</h2>
@@ -114,10 +114,10 @@ export default function DashboardPage() {
                 </div>
 
                 {/* EMERGENCY BUTTON (Desktop) */}
-                <div className="w-full md:w-auto flex justify-center md:block hidden">
+                <div className="w-full md:w-auto flex justify-center md:block hidden animate-in slide-in-from-right-4 duration-500">
                     <Button
                         onClick={() => setShowSurvivalModal(true)}
-                        className="w-full md:w-auto rounded-full bg-linear-to-r from-purple-600 to-blue-500 px-8 py-6 text-lg font-bold shadow-lg shadow-purple-500/20 hover:scale-[1.03] hover:shadow-purple-500/40 transition-all duration-300"
+                        className="w-full md:w-auto rounded-full bg-linear-to-r from-purple-600 to-blue-500 px-8 py-6 text-lg font-bold shadow-[0_0_20px_rgba(168,85,247,0.3)] hover:scale-[1.03] hover:shadow-[0_0_30px_rgba(168,85,247,0.5)] transition-all duration-300"
                     >
                         <Zap className="mr-2 h-5 w-5 fill-white" />
                         I Feel an Urge
@@ -127,7 +127,7 @@ export default function DashboardPage() {
 
             {/* Late Night Warning */}
             {isLateNight && (
-                <div className="rounded-xl border border-red-500/30 bg-red-950/20 p-4 flex items-center gap-4 text-red-200 animate-in fade-in slide-in-from-top-4">
+                <div className="rounded-xl border border-red-500/30 bg-red-950/20 p-4 flex items-center gap-4 text-red-200 animate-in fade-in slide-in-from-top-4 shadow-xl">
                     <div className="p-2 bg-red-500/20 rounded-full">
                         <Moon className="h-5 w-5 text-red-400" />
                     </div>
@@ -142,13 +142,13 @@ export default function DashboardPage() {
             <TodayUrgesDrawer isOpen={showUrgesDrawer} onClose={() => setShowUrgesDrawer(false)} />
 
             {/* Commitment Card (New) */}
-            <div className="mb-8 animate-fade-up delay-100">
+            <div className="mb-10 animate-fade-up delay-100">
                 <CommitmentCard />
                 <TodaysFocusStrip />
             </div>
 
             {/* Row 1: Key Stats + Recovery State (New) */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 animate-fade-up delay-200">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 animate-fade-up delay-200">
                 <StatsCards
                     streak={streak}
                     urgesToday={urgesToday}
@@ -161,7 +161,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Row 2: Charts & Action */}
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7 animate-fade-up delay-300">
+            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-7 animate-fade-up delay-300">
                 <div className="col-span-1 lg:col-span-4 h-full">
                     <UrgeChart data={chartData} />
                 </div>
@@ -171,7 +171,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Row 3: New Intelligence (Clean Days | Risk Pattern) */}
-            <div className="grid gap-6 md:grid-cols-2 animate-fade-up delay-400">
+            <div className="grid gap-8 md:grid-cols-2 animate-fade-up delay-400">
                 <div className="min-h-[16rem] h-full">
                     <CleanDaysCard />
                 </div>
@@ -181,13 +181,13 @@ export default function DashboardPage() {
             </div>
 
             {/* Row 4: Recovery Tools */}
-            <div className="space-y-4 animate-fade-up delay-500">
-                <h3 className="text-lg font-semibold text-white">Quick Tools</h3>
+            <div className="space-y-6 pt-4 animate-fade-up delay-500">
+                <h3 className="text-xl font-semibold text-slate-200">Quick Tools</h3>
                 <RecoveryTools />
             </div>
 
             {/* Row 5: Progress & Reflection */}
-            <div className="grid gap-6 md:grid-cols-2 animate-fade-up delay-500">
+            <div className="grid gap-8 md:grid-cols-2 animate-fade-up delay-600">
                 <div className="h-full">
                     <Milestones streak={streak} />
                 </div>

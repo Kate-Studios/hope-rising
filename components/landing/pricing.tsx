@@ -8,7 +8,7 @@ import Link from 'next/link'
 
 export function Pricing() {
     return (
-        <section className="py-24 border-t border-white/5" id="pricing">
+        <section className="py-32 border-t border-white/5" id="pricing">
             <div className="container mx-auto px-6 md:px-8">
                 <motion.div
                     variants={fadeInUpVariant}
@@ -57,7 +57,7 @@ export function Pricing() {
                                 <p className="text-slate-500 text-xs text-center mb-4">No credit card. No time limit.</p>
                                 <Link href="/signup">
                                     <Button variant="outline" className="w-full border-white/10 text-white hover:bg-white/10 h-12 rounded-xl">
-                                        Start Free
+                                        Start Free Reset
                                     </Button>
                                 </Link>
                             </div>

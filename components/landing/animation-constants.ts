@@ -63,8 +63,8 @@ export const floatingVariant: Variants = {
 
 export const viewportConfig = {
     once: true as const,
-    amount: 0.2,
-    margin: "-50px"
+    amount: 0.1, // Trigger earlier (was 0.2)
+    margin: "0px" // Trigger as soon as it enters viewport (was -50px)
 }
 
 // Mobile Variants (Reduced Motion)

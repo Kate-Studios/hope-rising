@@ -82,42 +82,43 @@ export function CommitmentCard() {
 
     return (
         <Card className={cn(
-            "relative overflow-hidden transition-all duration-500",
+            "relative overflow-hidden transition-all duration-500 shadow-2xl",
             hasCommitment
-                ? "bg-linear-to-br from-slate-900/80 to-slate-900/40 border-purple-500/20 shadow-[0_0_30px_rgba(168,85,247,0.05)]"
+                ? "bg-linear-to-br from-slate-900/90 to-slate-900/50 border-purple-500/30 shadow-[0_0_40px_rgba(168,85,247,0.1)]"
                 : "bg-slate-900/40 border-slate-800"
         )}>
             {/* Background Effects */}
             {hasCommitment && (
                 <>
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/5 rounded-full blur-3xl -z-10 -translate-y-1/2 translate-x-1/2" />
-                    <div className="absolute bottom-0 left-0 w-32 h-32 bg-blue-500/5 rounded-full blur-2xl -z-10 translate-y-1/2 -translate-x-1/2" />
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl -z-10 -translate-y-1/2 translate-x-1/2" />
+                    <div className="absolute bottom-0 left-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl -z-10 translate-y-1/2 -translate-x-1/2" />
+                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-purple-500 to-blue-500" />
                 </>
             )}
 
-            <CardContent className="p-6 sm:p-8">
+            <CardContent className="p-8 sm:p-10">
                 {hasCommitment ? (
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 animate-in fade-in zoom-in-95 duration-500">
-                        <div className="space-y-4 max-w-2xl">
-                            <div className="flex items-center gap-2 text-purple-400 mb-1">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 animate-in fade-in zoom-in-95 duration-500">
+                        <div className="space-y-6 max-w-3xl pl-4">
+                            <div className="flex items-center gap-2 text-purple-400 mb-2">
                                 <Lock className="h-4 w-4" />
-                                <span className="text-xs font-semibold uppercase tracking-wider">Ironclad Commitment</span>
+                                <span className="text-sm font-bold uppercase tracking-widest text-purple-300">Ironclad Commitment</span>
                             </div>
 
-                            <h3 className="text-2xl md:text-3xl font-serif font-medium text-white/90 leading-relaxed italic">
+                            <h3 className="text-2xl md:text-3xl lg:text-4xl font-serif font-medium leading-relaxed italic bg-gradient-to-br from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
                                 "{commitment}"
                             </h3>
 
                             {createdAt && (
-                                <p className="text-sm text-slate-500">
+                                <p className="text-sm font-medium text-slate-500">
                                     Locked on {createdAt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                                 </p>
                             )}
                         </div>
 
-                        <div className="flex flex-col items-center justify-center gap-2 min-w-[100px] border-l border-white/5 pl-6 md:pl-8">
-                            <div className="h-12 w-12 rounded-full bg-purple-500/10 flex items-center justify-center border border-purple-500/20">
-                                <ShieldCheck className="h-6 w-6 text-purple-400" />
+                        <div className="flex flex-col items-center justify-center gap-3 min-w-[120px] md:border-l border-white/10 md:pl-10">
+                            <div className="h-16 w-16 rounded-full bg-linear-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center border border-purple-500/30 shadow-[0_0_20px_rgba(168,85,247,0.2)]">
+                                <ShieldCheck className="h-8 w-8 text-purple-400 drop-shadow-lg" />
                             </div>
                             <Button
                                 variant="ghost"
@@ -126,16 +127,16 @@ export function CommitmentCard() {
                                     setInputValue(commitment || '')
                                     setIsEditing(true)
                                 }}
-                                className="text-xs text-slate-500 hover:text-white h-auto py-1 px-2"
+                                className="text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 h-auto py-1.5 px-3 rounded-full transition-colors"
                             >
-                                <PenLine className="h-3 w-3 mr-1" /> Edit
+                                <PenLine className="h-3.5 w-3.5 mr-1.5" /> Edit
                             </Button>
                         </div>
                     </div>
                 ) : (
                     <div className="space-y-4 animate-in fade-in slide-in-from-top-2">
                         <CardHeader className="p-0">
-                            <CardTitle className="text-lg font-medium text-slate-200">
+                            <CardTitle className="text-xl font-medium text-slate-200">
                                 Define Your Why
                             </CardTitle>
                             <p className="text-sm text-slate-400">

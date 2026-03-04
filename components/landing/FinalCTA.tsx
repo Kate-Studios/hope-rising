@@ -70,7 +70,7 @@ export function FinalCTA() {
                                             className="h-14 sm:h-16 w-full px-8 sm:px-10 text-base sm:text-lg bg-white text-[#0f172a] hover:bg-slate-50 rounded-full font-bold shadow-[0_0_30px_rgba(255,255,255,0.15)] hover:shadow-[0_0_40px_rgba(255,255,255,0.25)] transition-all duration-300 group/btn relative overflow-hidden flex items-center justify-center"
                                         >
                                             <span className="relative z-10 flex items-center justify-center gap-2">
-                                                Start Free Today
+                                                Start Free Reset
                                                 <ArrowRight className="h-5 w-5 text-indigo-600 transition-transform group-hover/btn:translate-x-1" />
                                             </span>
                                         </Button>

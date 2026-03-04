@@ -34,7 +34,7 @@ const faqs = [
 
 export function FAQ() {
     return (
-        <section className="py-24 bg-[#0f172a] border-t border-white/5">
+        <section id="faq" className="py-24 bg-[#0f172a] border-t border-white/5">
             <div className="container mx-auto px-6 md:px-8 max-w-2xl">
                 <motion.div
                     variants={fadeInUpVariant}

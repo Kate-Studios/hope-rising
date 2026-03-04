@@ -22,7 +22,7 @@ export function Screenshots() {
                 >
                     <div className="inline-flex items-center rounded-full border border-purple-500/20 bg-purple-500/10 px-3 py-1 text-xs font-medium text-purple-300 backdrop-blur-md mb-6">
                         <span className="flex h-1.5 w-1.5 rounded-full bg-purple-400 mr-2 animate-pulse" />
-                        V2 Interface
+                        Premium Dashboard
                     </div>
                     <h2 className="text-4xl md:text-6xl font-bold text-white mb-6 balanced">
                         Designed for <span className="text-transparent bg-clip-text bg-linear-to-r from-purple-400 to-blue-400">Deep Focus</span>

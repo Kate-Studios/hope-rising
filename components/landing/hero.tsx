@@ -162,7 +162,7 @@ export function Hero() {
                                     {[1, 2, 3, 4, 5].map(i => <motion.div key={i} initial={isMobile ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.5 + (i * 0.05) }} className="h-4 w-4 text-yellow-500 fill-current"><svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" /></svg></motion.div>)}
                                 </div>
                                 <div className="text-sm text-slate-400">
-                                    <span className="text-white font-bold">1,200+ Members</span> reclaiming focus.
+                                    <span className="text-white font-bold">10,000+ Members</span> reclaiming focus.
                                 </div>
                             </div>
                         </div>

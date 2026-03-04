@@ -36,14 +36,11 @@ export function Footer() {
                             Private, science-based recovery system built for focus-driven men.
                         </p>
                         <div className="flex space-x-4">
-                            <Link href="#" className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors border border-white/5">
+                            <Link href="https://twitter.com/hoperising" target="_blank" rel="noopener noreferrer" className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors border border-white/5">
                                 <Twitter className="h-4 w-4" />
                             </Link>
-                            <Link href="#" className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors border border-white/5">
+                            <Link href="https://instagram.com/hoperising" target="_blank" rel="noopener noreferrer" className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors border border-white/5">
                                 <Instagram className="h-4 w-4" />
-                            </Link>
-                            <Link href="#" className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors border border-white/5">
-                                <Github className="h-4 w-4" />
                             </Link>
                         </div>
                     </motion.div>
@@ -71,7 +68,7 @@ export function Footer() {
                                 </Link>
                             </li>
                             <li>
-                                <Link href="#" className="hover:text-purple-400 transition-colors flex items-center group">
+                                <Link href="#faq" className="hover:text-purple-400 transition-colors flex items-center group">
                                     <span className="h-[1px] w-0 bg-purple-400 mr-0 group-hover:w-3 group-hover:mr-2 transition-all duration-300" />
                                     FAQ
                                 </Link>
@@ -89,8 +86,8 @@ export function Footer() {
                                 </a>
                             </li>
                             <li className="pt-2">
-                                <Link href="#" className="hover:text-white transition-colors mr-6">Privacy Policy</Link>
-                                <Link href="#" className="hover:text-white transition-colors">Terms of Service</Link>
+                                <Link href="/privacy" className="hover:text-white transition-colors mr-6">Privacy Policy</Link>
+                                <Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
                             </li>
                             <li className="pt-4 text-xs text-slate-600">
                                 Your journey is private and secure. <br />

@@ -24,6 +24,17 @@ export function LandingHeader() {
                     </span>
                 </Link>
                 <nav className="flex items-center space-x-6">
+                    <div className="hidden md:flex items-center space-x-1">
+                        <Link href="#how-it-works" className="text-sm font-medium text-slate-400 hover:text-white transition-colors px-3 py-2 rounded-md hover:bg-white/5">
+                            How It Works
+                        </Link>
+                        <Link href="#pricing" className="text-sm font-medium text-slate-400 hover:text-white transition-colors px-3 py-2 rounded-md hover:bg-white/5">
+                            Pricing
+                        </Link>
+                        <Link href="#faq" className="text-sm font-medium text-slate-400 hover:text-white transition-colors px-3 py-2 rounded-md hover:bg-white/5">
+                            FAQ
+                        </Link>
+                    </div>
                     <Link href="/login" className="hidden sm:block">
                         <Button variant="ghost" className="text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors">
                             Sign In

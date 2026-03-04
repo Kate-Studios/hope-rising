@@ -11,6 +11,7 @@ import { Pricing } from '@/components/landing/pricing'
 import { FAQ } from '@/components/landing/faq'
 import { FinalCTA } from '@/components/landing/FinalCTA'
 import { Footer } from '@/components/landing/footer'
+import { DemoVideo } from '@/components/landing/demo-video'
 
 export default function Home() {
   return (
@@ -26,6 +27,7 @@ export default function Home() {
         <ProPreview />
         <Screenshots />
         <Roadmap />
+        <DemoVideo />
         <Pricing />
         <FAQ />
         <FinalCTA />

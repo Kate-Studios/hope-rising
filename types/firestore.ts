@@ -1,15 +1,20 @@
+import type { Timestamp } from 'firebase/firestore';
+
+type FirestoreTimestamp = Timestamp;
+
 export interface UserProfile {
     uid: string;
     email: string;
     displayName?: string;
     photoURL?: string;
-    createdAt: any; // Firestore Timestamp
-    lastLogin: any; // Firestore Timestamp
+    role?: 'user' | 'admin';
+    createdAt: FirestoreTimestamp;
+    lastLogin: FirestoreTimestamp;
 
     // Recovery Stats
     streak: number;
     longestStreak: number;
-    lastRelapseDate: any | null; // Firestore Timestamp or null
+    lastRelapseDate: FirestoreTimestamp | null;
     totalUrgesLogged: number;
 
     // Onboarding Data
@@ -20,7 +25,7 @@ export interface UserProfile {
 
     // Commitment
     commitmentStatement?: string;
-    commitmentCreatedAt?: any; // Firestore Timestamp
+    commitmentCreatedAt?: FirestoreTimestamp;
 
     // Progress
     starter7CurrentDay: number; // 1-7
@@ -43,7 +48,7 @@ export interface UrgeLog {
     triggerType: string;
     actedOut: boolean;
     notes?: string;
-    createdAt: any; // Firestore Timestamp
+    createdAt: FirestoreTimestamp;
     timeOfDay: 'morning' | 'afternoon' | 'evening' | 'night';
     hourOfDay?: number; // 0-23
     dayOfWeek?: number; // 0-6 (Sun-Sat)
@@ -58,8 +63,30 @@ export interface JournalEntry {
     body: string;
     moodScore: number; // 1-5
     tags: string[];
-    createdAt: any; // Firestore Timestamp
+    createdAt: FirestoreTimestamp;
     aiFeedback?: string; // For future Pro feature
+}
+
+export interface DailyCheckin {
+    id?: string;
+    userId: string;
+    dateKey: string; // yyyy-mm-dd
+    mood: number; // 1-5
+    energy: number; // 1-5
+    urgeRisk: 'low' | 'medium' | 'high';
+    intention: string;
+    createdAt: FirestoreTimestamp;
+    updatedAt?: FirestoreTimestamp;
+}
+
+export interface InterventionEvent {
+    id?: string;
+    userId: string;
+    interventionType: 'timer' | 'breathing' | 'survival-mode' | 'pattern-break';
+    triggerReason: 'manual' | 'high-risk-window' | 'high-intensity-urge';
+    outcome: 'passed' | 'struggling' | 'relapsed';
+    effectivenessScore?: number; // 1-5
+    createdAt: FirestoreTimestamp;
 }
 
 export interface ChallengeTask {

@@ -11,9 +11,47 @@ import {
     orderBy,
     limit,
     getDocs,
-    Timestamp
+    Timestamp,
+    runTransaction
 } from "firebase/firestore";
-import { UserProfile, UrgeLog, JournalEntry } from "@/types/firestore";
+import { UserProfile, UrgeLog, JournalEntry, DailyCheckin, InterventionEvent } from "@/types/firestore";
+
+export type CombinedStats = {
+    totalUrges: number;
+    relapses: number;
+    victories: number;
+    journalCount: number;
+    topTriggers: { name: string; count: number }[];
+    timeOfDay: { name: string; value: number }[];
+    dailyActivity: { name: string; urges: number }[];
+    weeklyIntensity: { day: string; intensity: number }[];
+    weeklyVictories: number;
+};
+
+type UserProfileUpdate = Partial<Omit<UserProfile, "settings">> & {
+    settings?: Partial<UserProfile["settings"]>;
+};
+
+const USER_EDITABLE_KEYS = new Set([
+    "displayName",
+    "whyQuit",
+    "motivationText",
+    "mainTriggers",
+    "frequencyLevel",
+    "commitmentStatement",
+    "commitmentCreatedAt",
+    "settings",
+]);
+
+function toStartOfDay(date: Date) {
+    const d = new Date(date);
+    d.setHours(0, 0, 0, 0);
+    return d;
+}
+
+function getDateKey(date = new Date()) {
+    return date.toISOString().slice(0, 10);
+}
 
 // User Profile Helpers
 export async function getUserProfile(uid: string): Promise<UserProfile | null> {
@@ -56,7 +94,23 @@ export async function createUserProfile(uid: string, email: string, data: Partia
     return initialProfile;
 }
 
-export async function updateUserProfile(uid: string, data: Partial<UserProfile>) {
+export async function updateUserProfile(uid: string, data: UserProfileUpdate) {
+    const keys = Object.keys(data);
+
+    const invalidKeys = keys.filter((key) => !USER_EDITABLE_KEYS.has(key));
+    if (invalidKeys.length > 0) {
+        throw new Error(`Attempted to update restricted fields: ${invalidKeys.join(", ")}`);
+    }
+
+    if (data.settings) {
+        const allowedSettingKeys = new Set(["notifications", "theme"]);
+        const settingKeys = Object.keys(data.settings);
+        const invalidSettings = settingKeys.filter((key) => !allowedSettingKeys.has(key));
+        if (invalidSettings.length > 0) {
+            throw new Error(`Attempted to update restricted settings fields: ${invalidSettings.join(", ")}`);
+        }
+    }
+
     const userRef = doc(db, "users", uid);
     await updateDoc(userRef, data);
 }
@@ -71,17 +125,19 @@ export async function checkAndUpdateStreak(uid: string) {
         // Default to a safe past date if lastRelapseDate is missing (e.g., createdAt or now)
         // If lastRelapseDate is null, it might mean they haven't relapsed since creating account.
         // We'll calculate from createdAt in that case.
-        const startDate = userData.lastRelapseDate ? userData.lastRelapseDate.toDate() : userData.createdAt.toDate();
-        const now = new Date();
+        const createdAtDate = userData.createdAt?.toDate?.() || new Date();
+        const startDateRaw = userData.lastRelapseDate?.toDate?.() || createdAtDate;
+        const startDate = toStartOfDay(startDateRaw);
+        const now = toStartOfDay(new Date());
 
         // Calculate difference in days
-        const diffTime = Math.abs(now.getTime() - startDate.getTime());
-        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        const diffTime = now.getTime() - startDate.getTime();
+        const diffDays = diffTime < 0 ? 0 : Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
         // Only update if the calculated streak is different (and strictly arguably greater or equal, but let's trust the calc)
         // Note: This logic assumes 'streak' is strictly 'days clean'. 
         if (userData.streak !== diffDays) {
-            let updates: Partial<UserProfile> = {
+            const updates: Partial<UserProfile> = {
                 streak: diffDays
             };
 
@@ -95,7 +151,13 @@ export async function checkAndUpdateStreak(uid: string) {
             // For MVP/Free version, we might skip the points auto-add or simplisticly add it. 
             // Let's stick to just updating the streak visuals for now to ensure data accuracy.
 
-            await updateDoc(userRef, updates);
+            try {
+                await updateDoc(userRef, updates);
+            } catch (error) {
+                // In stricter Firestore rule sets, streak persistence can be blocked.
+                // We still return the computed values so dashboard rendering doesn't fail.
+                console.warn("Unable to persist streak update; using computed streak locally.", error);
+            }
             return { ...userData, ...updates };
         }
         return userData;
@@ -110,46 +172,60 @@ export async function addUrgeLog(log: Omit<UrgeLog, "id">) {
         ...log,
         createdAt: log.createdAt || Timestamp.now()
     };
-    const docRef = await addDoc(logsRef, newLog);
+    const newLogRef = doc(logsRef);
 
-    // Update User Stats
-    const userRef = doc(db, "users", log.userId);
-    const userSnap = await getDoc(userRef);
+    await runTransaction(db, async (tx) => {
+        const userRef = doc(db, "users", log.userId);
+        const userSnap = await tx.get(userRef);
+        if (!userSnap.exists()) return;
 
-    if (userSnap.exists()) {
+        tx.set(newLogRef, newLog);
+
         const userData = userSnap.data() as UserProfile;
-
-        let updates: Partial<UserProfile> = {
+        const updates: Partial<UserProfile> = {
             totalUrgesLogged: (userData.totalUrgesLogged || 0) + 1,
-            points: (userData.points || 0) + 5 // +5 points for logging
+            points: (userData.points || 0) + 5,
         };
 
         if (log.actedOut) {
-            // RELAPSE LOGIC
             updates.streak = 0;
             updates.lastRelapseDate = Timestamp.now();
-        } else {
-            // VICTORY LOGIC (Streak isn't incremented here, it's calculated daily, but we could add logic)
-            // Points for resisting? Maybe handled elsewhere.
         }
 
-        await updateDoc(userRef, updates);
-    }
+        tx.update(userRef, updates);
+    });
 
-    return docRef.id;
+    return newLogRef.id;
 }
 
 export async function getRecentUrges(userId: string, limitCount = 7) {
     const logsRef = collection(db, "urge_logs");
-    const q = query(
+    const indexedQuery = query(
         logsRef,
         where("userId", "==", userId),
         orderBy("createdAt", "desc"),
         limit(limitCount)
     );
 
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as UrgeLog));
+    try {
+        const querySnapshot = await getDocs(indexedQuery);
+        return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as UrgeLog));
+    } catch (error) {
+        // Fallback path for environments where the composite index is not deployed yet.
+        // This keeps the dashboard usable instead of hard-failing.
+        console.warn("Indexed urge query failed, using fallback query.", error);
+        const fallbackQuery = query(logsRef, where("userId", "==", userId));
+        const fallbackSnapshot = await getDocs(fallbackQuery);
+
+        return fallbackSnapshot.docs
+            .map(doc => ({ id: doc.id, ...doc.data() } as UrgeLog))
+            .sort((a, b) => {
+                const aTime = a.createdAt?.toDate?.()?.getTime?.() ?? 0;
+                const bTime = b.createdAt?.toDate?.()?.getTime?.() ?? 0;
+                return bTime - aTime;
+            })
+            .slice(0, limitCount);
+    }
 }
 
 // Journal Helpers
@@ -159,20 +235,22 @@ export async function addJournalEntry(entry: Omit<JournalEntry, "id" | "createdA
         ...entry,
         createdAt: Timestamp.now()
     };
-    const docRef = await addDoc(journalRef, newEntry);
+    const newEntryRef = doc(journalRef);
 
-    // Update Points
-    const userRef = doc(db, "users", entry.userId);
-    const userSnap = await getDoc(userRef);
+    await runTransaction(db, async (tx) => {
+        const userRef = doc(db, "users", entry.userId);
+        const userSnap = await tx.get(userRef);
+        if (!userSnap.exists()) return;
 
-    if (userSnap.exists()) {
+        tx.set(newEntryRef, newEntry);
+
         const userData = userSnap.data() as UserProfile;
-        await updateDoc(userRef, {
-            points: (userData.points || 0) + 15 // +15 points for journaling
+        tx.update(userRef, {
+            points: (userData.points || 0) + 15
         });
-    }
+    });
 
-    return docRef.id;
+    return newEntryRef.id;
 }
 
 export async function getJournalEntries(userId: string, limitCount = 10) {
@@ -188,7 +266,7 @@ export async function getJournalEntries(userId: string, limitCount = 10) {
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as JournalEntry));
 }
 
-export async function getCombinedStats(userId: string) {
+export async function getCombinedStats(userId: string): Promise<CombinedStats> {
     const urgeLogs = await getRecentUrges(userId, 100); // Fetch last 100 for stats
     const journalEntries = await getJournalEntries(userId, 100);
 
@@ -236,6 +314,29 @@ export async function getCombinedStats(userId: string) {
         return { name: dayName, urges: count };
     });
 
+    const weeklyIntensity = Array(7).fill(0).map((_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (6 - i));
+        const dayName = days[d.getDay()];
+
+        const dayLogs = urgeLogs.filter(log => {
+            const logDate = log.createdAt.toDate();
+            return logDate.getDate() === d.getDate() &&
+                logDate.getMonth() === d.getMonth() &&
+                logDate.getFullYear() === d.getFullYear();
+        });
+
+        const avgIntensity = dayLogs.length > 0
+            ? Number((dayLogs.reduce((sum, log) => sum + (log.urgeLevel || 0), 0) / dayLogs.length).toFixed(1))
+            : 0;
+
+        return { day: dayName, intensity: avgIntensity };
+    });
+
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const weeklyVictories = urgeLogs.filter(log => !log.actedOut && log.createdAt.toDate() >= sevenDaysAgo).length;
+
     return {
         totalUrges: urgeLogs.length,
         relapses: relapseCount,
@@ -248,46 +349,96 @@ export async function getCombinedStats(userId: string) {
             { name: 'Evening', value: timeOfDay.evening },
             { name: 'Night', value: timeOfDay.night },
         ],
-        dailyActivity
+        dailyActivity,
+        weeklyIntensity,
+        weeklyVictories
     };
 }
 
 // Program Helpers
 export async function completeProgramDay(userId: string, dayNumber: number) {
     const userRef = doc(db, "users", userId);
-    const userSnap = await getDoc(userRef);
 
-    if (userSnap.exists()) {
+    return runTransaction(db, async (tx) => {
+        const userSnap = await tx.get(userRef);
+        if (!userSnap.exists()) return false;
+
         const userData = userSnap.data() as UserProfile;
-
         if (userData.starter7CurrentDay !== dayNumber) {
             console.warn("User tried to complete a day out of order");
-            return;
+            return false;
         }
 
-        await updateDoc(userRef, {
+        tx.update(userRef, {
             starter7CurrentDay: dayNumber + 1,
-            points: (userData.points || 0) + 50 // +50 XP for completing a lesson
+            points: (userData.points || 0) + 50
         });
-    }
+        return true;
+    });
 }
 
 export async function completeTransformationDay(userId: string, dayNumber: number) {
     const userRef = doc(db, "users", userId);
-    const userSnap = await getDoc(userRef);
 
-    if (userSnap.exists()) {
+    return runTransaction(db, async (tx) => {
+        const userSnap = await tx.get(userRef);
+        if (!userSnap.exists()) return false;
+
         const userData = userSnap.data() as UserProfile;
         const currentDay = userData.transformationCurrentDay || 1;
 
         if (currentDay !== dayNumber) {
             console.warn("User tried to complete a day out of order");
-            return;
+            return false;
         }
 
-        await updateDoc(userRef, {
+        tx.update(userRef, {
             transformationCurrentDay: dayNumber + 1,
-            points: (userData.points || 0) + 100 // +100 XP for Pro lessons
+            points: (userData.points || 0) + 100
         });
+
+        return true;
+    });
+}
+
+export async function upsertDailyCheckin(checkin: Omit<DailyCheckin, "id" | "createdAt" | "updatedAt" | "dateKey"> & { date?: Date }) {
+    const date = checkin.date || new Date();
+    const dateKey = getDateKey(date);
+
+    const ref = doc(db, "daily_checkins", `${checkin.userId}_${dateKey}`);
+    const existing = await getDoc(ref);
+
+    if (existing.exists()) {
+        await updateDoc(ref, {
+            ...checkin,
+            dateKey,
+            updatedAt: Timestamp.now(),
+        });
+        return { id: ref.id, updated: true };
     }
+
+    await setDoc(ref, {
+        ...checkin,
+        dateKey,
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+    });
+
+    return { id: ref.id, updated: false };
+}
+
+export async function getTodayCheckin(userId: string): Promise<DailyCheckin | null> {
+    const dateKey = getDateKey(new Date());
+    const ref = doc(db, "daily_checkins", `${userId}_${dateKey}`);
+    const snap = await getDoc(ref);
+    return snap.exists() ? ({ id: snap.id, ...snap.data() } as DailyCheckin) : null;
+}
+
+export async function addInterventionEvent(event: Omit<InterventionEvent, "id" | "createdAt">) {
+    const ref = collection(db, "intervention_events");
+    const docRef = await addDoc(ref, {
+        ...event,
+        createdAt: Timestamp.now(),
+    });
+    return docRef.id;
 }

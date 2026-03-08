@@ -1,28 +1,223 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function userIdMatchesCreate() {
+      return isSignedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    function userIdMatchesExisting() {
+      return isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    function userIdMatchesReadOrMissing() {
+      return !exists(resource.__name__) || userIdMatchesExisting();
+    }
+
+    function ownsDailyCheckinDoc(checkinId) {
+      return isSignedIn() && checkinId.matches('^' + request.auth.uid + '_.*$');
+    }
+
+    function userIdStableOnUpdate() {
+      return !('userId' in resource.data)
+        || request.resource.data.userId == resource.data.userId;
+    }
+
+    function settingsKeysValid() {
+      return !('settings' in request.resource.data)
+        || request.resource.data.settings.keys().hasOnly(['notifications', 'theme', 'isPro']);
+    }
+
+    function userUpdateKeysValid() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'displayName',
+        'whyQuit',
+        'motivationText',
+        'mainTriggers',
+        'frequencyLevel',
+        'commitmentStatement',
+        'commitmentCreatedAt',
+        'settings',
+        'lastLogin'
+      ]);
+    }
+
+    function proSettingImmutable() {
+      return !('settings' in resource.data)
+        || !('settings' in request.resource.data)
+        || request.resource.data.settings.isPro == resource.data.settings.isPro;
+    }
+
+    function isPartnershipMember() {
+      return isSignedIn()
+        && (
+          resource.data.requesterId == request.auth.uid
+          || resource.data.partnerId == request.auth.uid
+        );
+    }
+
+    function canReadPartnerCheckin() {
+      return isSignedIn()
+        && (
+          resource.data.userId == request.auth.uid
+          || resource.data.partnerUserId == request.auth.uid
+        );
+    }
     
     // User Profiles:
-    // Users can only read and write their own profile document.
     match /users/{userId} {
-      allow create: if request.auth != null && request.auth.uid == userId;
-      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, read, update, delete: if isOwner(userId);
     }
 
     // Urge Logs:
     // Users can only create logs where the 'userId' field matches their UID.
     // Users can only read logs where the 'userId' field matches their UID.
     match /urge_logs/{logId} {
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow read, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
     }
 
-    // Journal Entries:
-    // Users can only create entries where the 'userId' field matches their UID.
-    // Users can only read entries where the 'userId' field matches their UID.
+    // Journal Entries
     match /journal_entries/{entryId} {
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow read, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    // Daily Check-ins (legacy/active app flow)
+    match /daily_checkins/{checkinId} {
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if isSignedIn() && checkinId.matches(request.auth.uid + '.*');
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    // Intervention Events
+    match /intervention_events/{eventId} {
+      allow create: if userIdMatchesCreate();
+      allow read, delete: if userIdMatchesExisting();
+      allow update: if userIdMatchesExisting()
+        && request.resource.data.userId == request.auth.uid
+        && userIdStableOnUpdate();
+    }
+
+    // Streak Events
+    match /streak_events/{eventId} {
+      allow create: if userIdMatchesCreate();
+      allow read, delete: if userIdMatchesExisting();
+      allow update: if userIdMatchesExisting()
+        && request.resource.data.userId == request.auth.uid
+        && userIdStableOnUpdate();
+    }
+
+    // Program Progress
+    match /program_progress/{progressId} {
+      allow create: if userIdMatchesCreate();
+      allow read, delete: if userIdMatchesExisting();
+      allow update: if userIdMatchesExisting()
+        && request.resource.data.userId == request.auth.uid
+        && userIdStableOnUpdate();
+    }
+
+    // Daily Stats
+    match /daily_stats/{statId} {
+      allow create: if userIdMatchesCreate();
+      allow read, delete: if userIdMatchesExisting();
+      allow update: if userIdMatchesExisting()
+        && request.resource.data.userId == request.auth.uid
+        && userIdStableOnUpdate();
+    }
+
+    // Risk States
+    match /risk_states/{stateId} {
+      allow create: if userIdMatchesCreate();
+      allow read, delete: if userIdMatchesExisting();
+      allow update: if userIdMatchesExisting()
+        && request.resource.data.userId == request.auth.uid
+        && userIdStableOnUpdate();
+    }
+
+    // Replacement Habits
+    match /replacement_habits/{habitId} {
+      allow create: if userIdMatchesCreate();
+      allow read, delete: if userIdMatchesExisting();
+      allow update: if userIdMatchesExisting()
+        && request.resource.data.userId == request.auth.uid
+        && userIdStableOnUpdate();
+    }
+
+    // Accountability Partners
+    match /accountability_partners/{partnershipId} {
+      allow create: if isSignedIn() && request.resource.data.requesterId == request.auth.uid;
+      allow read, delete: if isPartnershipMember();
+      allow update: if isPartnershipMember()
+        && request.resource.data.requesterId == resource.data.requesterId
+        && request.resource.data.partnerId == resource.data.partnerId;
+    }
+
+    // Partner Check-ins
+    match /partner_checkins/{checkinId} {
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if canReadPartnerCheckin();
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.partnerUserId == resource.data.partnerUserId;
+    }
+
+    // Notifications
+    match /notifications/{notificationId} {
+      allow create: if userIdMatchesCreate();
+      allow read, delete: if userIdMatchesExisting();
+      allow update: if userIdMatchesExisting()
+        && request.resource.data.userId == request.auth.uid
+        && userIdStableOnUpdate();
+    }
+
+    // Weekly Reports
+    match /weekly_reports/{reportId} {
+      allow create: if userIdMatchesCreate();
+      allow read, delete: if userIdMatchesExisting();
+      allow update: if userIdMatchesExisting()
+        && request.resource.data.userId == request.auth.uid
+        && userIdStableOnUpdate();
+    }
+
+    // AI Sessions
+    match /ai_sessions/{sessionId} {
+      allow create: if userIdMatchesCreate();
+      allow read, delete: if userIdMatchesExisting();
+      allow update: if userIdMatchesExisting()
+        && request.resource.data.userId == request.auth.uid
+        && userIdStableOnUpdate();
+    }
+
+    // Subscriptions: read own subscription, writes handled by trusted backend/webhooks.
+    match /subscriptions/{subscriptionId} {
+      allow read: if userIdMatchesExisting();
+      allow write: if false;
+    }
+
+    // System metrics are backend-managed only.
+    match /system_metrics/{metricId} {
+      allow read: if isSignedIn();
+      allow write: if false;
     }
 
     // Challenge Tasks:

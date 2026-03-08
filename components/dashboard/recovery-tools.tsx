@@ -5,15 +5,18 @@ import { Timer, Zap, Heart, X, Play, RotateCcw } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { useAuth } from '@/components/providers/auth-provider'
+import { addInterventionEvent } from '@/lib/firebase/firestore'
 
 export function RecoveryTools() {
     const router = useRouter()
+    const { user } = useAuth()
     const [activeTool, setActiveTool] = useState<'timer' | 'grounding' | null>(null)
 
     // -- Urge Timer Logic --
     const [timeLeft, setTimeLeft] = useState(60)
     const [timerActive, setTimerActive] = useState(false)
+    const [groundingCompleted, setGroundingCompleted] = useState(false)
 
     useEffect(() => {
         let interval: NodeJS.Timeout
@@ -34,9 +37,24 @@ export function RecoveryTools() {
         setTimeLeft(60)
     }
 
-    const closeModals = () => {
+    const closeModals = async (outcome: 'passed' | 'struggling' | 'relapsed' = 'passed') => {
+        if (user && activeTool) {
+            try {
+                await addInterventionEvent({
+                    userId: user.uid,
+                    interventionType: activeTool === 'timer' ? 'timer' : 'breathing',
+                    triggerReason: 'manual',
+                    outcome,
+                    effectivenessScore: outcome === 'passed' ? 5 : outcome === 'struggling' ? 3 : 1,
+                })
+            } catch (error) {
+                console.error('Failed to log intervention event:', error)
+            }
+        }
+
         setActiveTool(null)
         resetTimer()
+        setGroundingCompleted(false)
     }
 
     const tools = [
@@ -97,7 +115,9 @@ export function RecoveryTools() {
                     {activeTool === 'timer' && (
                         <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-8 relative shadow-2xl animate-in zoom-in-95 duration-200">
                             <button
-                                onClick={closeModals}
+                                onClick={() => {
+                                    void closeModals()
+                                }}
                                 className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white rounded-full hover:bg-white/10 transition-colors"
                             >
                                 <X className="h-5 w-5" />
@@ -125,7 +145,7 @@ export function RecoveryTools() {
                                         <div className="text-green-400 font-medium text-lg animate-pulse">
                                             You made it. The urge passed.
                                         </div>
-                                        <Button onClick={closeModals} className="w-full bg-slate-800 hover:bg-slate-700 text-white">
+                                        <Button onClick={() => closeModals('passed')} className="w-full bg-slate-800 hover:bg-slate-700 text-white">
                                             Close
                                         </Button>
                                     </div>
@@ -151,7 +171,7 @@ export function RecoveryTools() {
                     {activeTool === 'grounding' && (
                         <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-8 relative shadow-2xl animate-in zoom-in-95 duration-200">
                             <button
-                                onClick={closeModals}
+                                onClick={() => closeModals('struggling')}
                                 className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white rounded-full hover:bg-white/10 transition-colors"
                             >
                                 <X className="h-5 w-5" />
@@ -171,7 +191,26 @@ export function RecoveryTools() {
                                 </div>
 
                                 <div className="text-slate-300 text-lg font-medium">
-                                    Focus on the circle...
+                                    {groundingCompleted ? 'Nice work. Your nervous system is stabilizing.' : 'Focus on the circle...'}
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-3">
+                                    <Button
+                                        onClick={() => {
+                                            setGroundingCompleted(true)
+                                            closeModals('passed')
+                                        }}
+                                        className="bg-blue-600 hover:bg-blue-500"
+                                    >
+                                        I Feel Better
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => closeModals('struggling')}
+                                        className="border-slate-700 text-slate-300 hover:bg-slate-800"
+                                    >
+                                        Still Struggling
+                                    </Button>
                                 </div>
                             </div>
                         </div>

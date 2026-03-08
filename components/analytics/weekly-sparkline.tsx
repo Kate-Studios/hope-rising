@@ -1,23 +1,28 @@
 'use client'
 
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ResponsiveContainer, LineChart, Line, Tooltip } from 'recharts'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ArrowDown, ArrowUp, Minus } from 'lucide-react'
 
-// Mock data (replace with real Firestore data later)
-const data = [
-    { day: 'Mon', intensity: 8 },
-    { day: 'Tue', intensity: 5 },
-    { day: 'Wed', intensity: 6 },
-    { day: 'Thu', intensity: 3 },
-    { day: 'Fri', intensity: 2 },
-    { day: 'Sat', intensity: 7 },
-    { day: 'Sun', intensity: 4 },
-]
+interface WeeklySparklineProps {
+    data: { day: string; intensity: number }[];
+}
 
-export function WeeklySparkline() {
-    const lastValue = data[data.length - 1].intensity
-    const prevValue = data[data.length - 2].intensity
+export function WeeklySparkline({ data }: WeeklySparklineProps) {
+    const chartData = data && data.length > 0
+        ? data
+        : [
+            { day: 'Mon', intensity: 0 },
+            { day: 'Tue', intensity: 0 },
+            { day: 'Wed', intensity: 0 },
+            { day: 'Thu', intensity: 0 },
+            { day: 'Fri', intensity: 0 },
+            { day: 'Sat', intensity: 0 },
+            { day: 'Sun', intensity: 0 },
+        ]
+
+    const lastValue = chartData[chartData.length - 1].intensity
+    const prevValue = chartData[chartData.length - 2]?.intensity ?? lastValue
     const trend = lastValue < prevValue ? 'down' : lastValue > prevValue ? 'up' : 'neutral'
 
     return (
@@ -38,7 +43,7 @@ export function WeeklySparkline() {
             <CardContent>
                 <div className="h-[80px]">
                     <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={data}>
+                        <LineChart data={chartData}>
                             <Line
                                 type="monotone"
                                 dataKey="intensity"

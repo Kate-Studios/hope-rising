@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup } from 'firebase/auth'
+import { FirebaseError } from 'firebase/app'
 import { auth, googleProvider } from '@/lib/firebase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,6 +13,35 @@ import { Loader2 } from 'lucide-react'
 
 interface AuthFormProps {
     view: 'login' | 'signup'
+}
+
+function getAuthErrorMessage(code: string, view: 'login' | 'signup') {
+    switch (code) {
+        case 'auth/operation-not-allowed':
+            return 'Email/Password sign-up Firebase Console e enable kora nai. Authentication > Sign-in method e giye Email/Password enable korun.'
+        case 'auth/email-already-in-use':
+            return 'Ei email diye agei account ache. Login korun ba onno email use korun.'
+        case 'auth/invalid-email':
+            return 'Email format thik nei. Valid email din.'
+        case 'auth/weak-password':
+            return 'Password komjor. Minimum 6 character din.'
+        case 'auth/invalid-credential':
+            return view === 'login'
+                ? 'Email/password vul. Abar check kore try korun.'
+                : 'Signup request invalid. Email/password check kore abar try korun.'
+        case 'auth/user-not-found':
+            return 'Ei email er kono account pawa jay ni.'
+        case 'auth/wrong-password':
+            return 'Password vul.'
+        case 'auth/network-request-failed':
+            return 'Network issue hocche. Internet check kore abar try korun.'
+        case 'auth/too-many-requests':
+            return 'Onk bar try kora hoyeche. Kichukhon pore abar try korun.'
+        case 'auth/requests-from-referer-are-blocked':
+            return 'Current domain block kora. Firebase/Google Cloud e API key restrictions ba authorized domain check korun.'
+        default:
+            return 'Authentication error hocche. Firebase config/auth settings check korun.'
+    }
 }
 
 export function AuthForm({ view }: AuthFormProps) {
@@ -35,7 +65,9 @@ export function AuthForm({ view }: AuthFormProps) {
                 router.push('/dashboard')
             }
         } catch (err: unknown) {
-            if (err instanceof Error) {
+            if (err instanceof FirebaseError) {
+                setError(getAuthErrorMessage(err.code, view))
+            } else if (err instanceof Error) {
                 setError(err.message)
             } else {
                 setError('An authentication error occurred')
@@ -52,7 +84,9 @@ export function AuthForm({ view }: AuthFormProps) {
             await signInWithPopup(auth, googleProvider)
             router.push('/dashboard')
         } catch (err: unknown) {
-            if (err instanceof Error) {
+            if (err instanceof FirebaseError) {
+                setError(getAuthErrorMessage(err.code, view))
+            } else if (err instanceof Error) {
                 setError(err.message)
             } else {
                 setError('An error occurred with Google Sign-In')

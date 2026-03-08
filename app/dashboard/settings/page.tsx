@@ -8,13 +8,36 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Loader2, Save } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
+
+function InlineNotice({
+    type,
+    message,
+}: {
+    type: 'success' | 'error';
+    message: string;
+}) {
+    if (!message) return null
+    return (
+        <div
+            className={`rounded-lg border px-3 py-2 text-sm ${
+                type === 'success'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                    : 'border-red-500/30 bg-red-500/10 text-red-300'
+            }`}
+        >
+            {message}
+        </div>
+    )
+}
 
 export default function SettingsPage() {
     const { user } = useAuth()
     const [profile, setProfile] = useState<UserProfile | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [isSaving, setIsSaving] = useState(false)
+    const [saveSuccess, setSaveSuccess] = useState('')
+    const [saveError, setSaveError] = useState('')
     const [formData, setFormData] = useState({
         displayName: '',
         whyQuit: '',
@@ -44,6 +67,8 @@ export default function SettingsPage() {
     const handleSave = async () => {
         if (!user || !profile) return
         setIsSaving(true)
+        setSaveSuccess('')
+        setSaveError('')
         try {
             await updateUserProfile(user.uid, {
                 displayName: formData.displayName,
@@ -51,10 +76,10 @@ export default function SettingsPage() {
             })
             // Update local state
             setProfile({ ...profile, ...formData })
-            alert('Settings saved successfully!')
+            setSaveSuccess('Settings saved successfully.')
         } catch (error) {
             console.error("Failed to save settings", error)
-            alert('Failed to save settings.')
+            setSaveError('Failed to save settings. Please try again.')
         } finally {
             setIsSaving(false)
         }
@@ -75,6 +100,9 @@ export default function SettingsPage() {
                     <CardDescription className="text-slate-400">Update your personal details.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                    <InlineNotice type="success" message={saveSuccess} />
+                    <InlineNotice type="error" message={saveError} />
+
                     <div className="space-y-2">
                         <Label htmlFor="email" className="text-slate-300">Email</Label>
                         <Input id="email" value={profile?.email} disabled className="bg-slate-950/50 border-slate-800 text-slate-500" />
@@ -91,7 +119,7 @@ export default function SettingsPage() {
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="why" className="text-slate-300">My "Why" Statement</Label>
+                        <Label htmlFor="why" className="text-slate-300">My Why Statement</Label>
                         <Input
                             id="why"
                             value={formData.whyQuit}

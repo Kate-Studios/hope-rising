@@ -8,11 +8,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/components/providers/auth-provider'
 import { getCombinedStats, getUserProfile } from '@/lib/firebase/firestore'
 import { Loader2 } from 'lucide-react'
+import { CombinedStats } from '@/lib/firebase/firestore'
 
 export function AnalyticsDashboard() {
     const { user } = useAuth()
-    const [stats, setStats] = useState<any>(null)
-    const [profile, setProfile] = useState<any>(null)
+    const [stats, setStats] = useState<CombinedStats | null>(null)
+    const [profile, setProfile] = useState<{ streak?: number; longestStreak?: number } | null>(null)
     const [isLoading, setIsLoading] = useState(true)
 
     useEffect(() => {
@@ -43,7 +44,7 @@ export function AnalyticsDashboard() {
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                 {/* We'll pass specific data to Sparkline later, for now let it control itself or keep mock if needed, 
                     but ideally we pass stats.timeOfDay or similar if applicable, or we build a new 'DailyIntensity' chart */}
-                <WeeklySparkline />
+                <WeeklySparkline data={stats?.weeklyIntensity || []} />
 
                 <div className="col-span-1 md:col-span-2 lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="p-4 rounded-xl bg-slate-900/40 border border-slate-800 flex flex-col justify-center items-center">
@@ -55,8 +56,8 @@ export function AnalyticsDashboard() {
                         <span className="text-3xl font-bold text-indigo-400 mt-1">{stats?.journalCount || 0}</span>
                     </div>
                     <div className="p-4 rounded-xl bg-slate-900/40 border border-slate-800 flex flex-col justify-center items-center">
-                        <span className="text-slate-400 text-xs uppercase tracking-wider">Victories</span>
-                        <span className="text-3xl font-bold text-green-400 mt-1">{stats?.victories || 0}</span>
+                        <span className="text-slate-400 text-xs uppercase tracking-wider">Weekly Victories</span>
+                        <span className="text-3xl font-bold text-green-400 mt-1">{stats?.weeklyVictories || 0}</span>
                     </div>
                 </div>
             </div>

@@ -1,37 +1,54 @@
 'use client'
 
+import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { CheckCircle2, Circle } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowRight, CheckCircle2 } from 'lucide-react'
 
-export function DailyAction() {
-    const [completed, setCompleted] = useState(false)
+const actions = [
+    { title: 'Awareness', action: 'Complete your My Why worksheet.' },
+    { title: 'Trigger Mapping', action: 'List your top 3 triggers in the Urge Log.' },
+    { title: 'Urge Control', action: 'Practice Urge Surfing for 5 minutes today.' },
+    { title: 'Dopamine Reset', action: 'Avoid social media and video games for 24 hours.' },
+    { title: 'Environment', action: 'Remove one trigger from your immediate environment.' },
+    { title: 'Discipline', action: 'Wake up 15 minutes early and hydrate immediately.' },
+    { title: 'Identity Shift', action: 'Write a letter to your future self.' },
+]
+
+export function DailyAction({ programDay }: { programDay: number }) {
+    const completed = programDay > actions.length
+    const day = Math.max(1, Math.min(programDay, actions.length))
+    const currentAction = actions[day - 1]
 
     return (
         <Card className="glass-card bg-slate-900/40 border-slate-800">
             <CardHeader>
-                <CardTitle className="text-slate-200">Today&apos;s Action: Environment Control</CardTitle>
-                <CardDescription className="text-slate-400">Day 5 - 7-Day Reset Program</CardDescription>
+                <CardTitle className="text-slate-200">
+                    {completed
+                        ? 'Starter Program Complete'
+                        : `Today's Action: ${currentAction.title}`}
+                </CardTitle>
+                <CardDescription className="text-slate-400">
+                    {completed
+                        ? '7 of 7 days completed'
+                        : `Day ${day} - 7-Day Reset Program`}
+                </CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="space-y-4">
                     <p className="text-sm text-slate-300">
-                        Identify 3 triggers in your immediate environment and remove or block them.
-                        This could be apps, websites, or physical objects.
+                        {completed
+                            ? 'Congratulations on completing your starter program.'
+                            : currentAction.action}
                     </p>
-                    <button
-                        onClick={() => setCompleted(!completed)}
-                        className="flex items-center space-x-2 text-indigo-400 hover:text-indigo-300 transition-colors"
+                    <Link
+                        href="/dashboard/program"
+                        className="flex items-center gap-2 text-indigo-400 hover:text-indigo-300 transition-colors"
                     >
-                        {completed ? (
-                            <CheckCircle2 className="h-6 w-6 text-green-500" />
-                        ) : (
-                            <Circle className="h-6 w-6" />
-                        )}
-                        <span className={completed ? "line-through text-slate-500" : ""}>
-                            Mark as Complete
-                        </span>
-                    </button>
+                        {completed
+                            ? <CheckCircle2 className="h-5 w-5 text-green-500" />
+                            : <ArrowRight className="h-5 w-5" />}
+                        {completed ? 'Review Program' : 'Continue Program'}
+                    </Link>
                 </div>
             </CardContent>
         </Card>

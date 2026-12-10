@@ -10,36 +10,51 @@ import { getUserProfile } from '@/lib/firebase/firestore'
 export default function AdminPage() {
     const { user, loading } = useAuth()
     const router = useRouter()
-    const [isAuthorizing, setIsAuthorizing] = useState(true)
-    const [isAdmin, setIsAdmin] = useState(false)
+        const [isAuthorizing, setIsAuthorizing] = useState(true)
+    const [authorizedUid, setAuthorizedUid] = useState<string | null>(null)
 
     useEffect(() => {
+        if (loading) return
+
+        let cancelled = false
+
+        setAuthorizedUid(null)
+        setIsAuthorizing(true)
+
         async function authorize() {
-            if (loading) return
             if (!user) {
-                router.push('/login')
+                router.replace('/login')
+                setIsAuthorizing(false)
                 return
             }
 
             try {
                 const profile = await getUserProfile(user.uid)
-                const adminByEmail = user.email?.toLowerCase() === 'admin@hoperising.com'
-                const adminByRole = profile?.role === 'admin'
 
-                if (adminByEmail || adminByRole) {
-                    setIsAdmin(true)
+                if (cancelled) return
+
+                if (profile?.role === 'admin') {
+                    setAuthorizedUid(user.uid)
                 } else {
-                    router.push('/dashboard')
+                    router.replace('/dashboard')
                 }
             } catch (error) {
-                console.error('Failed to authorize admin:', error)
-                router.push('/dashboard')
+                if (!cancelled) {
+                    console.error('Failed to authorize admin:', error)
+                    router.replace('/dashboard')
+                }
             } finally {
-                setIsAuthorizing(false)
+                if (!cancelled) {
+                    setIsAuthorizing(false)
+                }
             }
         }
 
         authorize()
+
+        return () => {
+            cancelled = true
+        }
     }, [user, loading, router])
 
     if (loading || isAuthorizing) {
@@ -50,7 +65,7 @@ export default function AdminPage() {
         )
     }
 
-    if (!user || !isAdmin) return null
+    if (!user || authorizedUid !== user.uid) return null
 
     return (
         <div className="p-8 space-y-8 bg-slate-950 min-h-screen text-slate-100">

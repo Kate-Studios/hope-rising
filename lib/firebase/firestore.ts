@@ -24,7 +24,7 @@ export type CombinedStats = {
     topTriggers: { name: string; count: number }[];
     timeOfDay: { name: string; value: number }[];
     dailyActivity: { name: string; urges: number }[];
-    weeklyIntensity: { day: string; intensity: number }[];
+    weeklyIntensity: { day: string; intensity: number; sampleCount: number }[];
     weeklyVictories: number;
 };
 
@@ -52,6 +52,7 @@ function toStartOfDay(date: Date) {
 function getDateKey(date = new Date()) {
     return date.toISOString().slice(0, 10);
 }
+
 
 // User Profile Helpers
 export async function getUserProfile(uid: string): Promise<UserProfile | null> {
@@ -168,8 +169,22 @@ export async function checkAndUpdateStreak(uid: string) {
 // Urge Log Helpers
 export async function addUrgeLog(log: Omit<UrgeLog, "id">) {
     const logsRef = collection(db, "urge_logs");
+        const {
+        notes,
+        hourOfDay,
+        dayOfWeek,
+        durationMinutes,
+        emotionalState,
+        ...requiredFields
+    } = log;
+
     const newLog = {
-        ...log,
+        ...requiredFields,
+        ...(notes !== undefined ? { notes } : {}),
+        ...(hourOfDay !== undefined ? { hourOfDay } : {}),
+        ...(dayOfWeek !== undefined ? { dayOfWeek } : {}),
+        ...(durationMinutes !== undefined ? { durationMinutes } : {}),
+        ...(emotionalState !== undefined ? { emotionalState } : {}),
         createdAt: log.createdAt || Timestamp.now()
     };
     const newLogRef = doc(logsRef);
@@ -314,23 +329,57 @@ export async function getCombinedStats(userId: string): Promise<CombinedStats> {
         return { name: dayName, urges: count };
     });
 
-    const weeklyIntensity = Array(7).fill(0).map((_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() - (6 - i));
-        const dayName = days[d.getDay()];
+       const now = new Date();
+    const weekStart = toStartOfDay(now);
+    weekStart.setDate(weekStart.getDate() - 6);
 
-        const dayLogs = urgeLogs.filter(log => {
+    let weeklyLogs = urgeLogs;
+
+    if (urgeLogs.length >= 100) {
+        const weeklyQuery = query(
+            collection(db, "urge_logs"),
+            where("userId", "==", userId),
+            where("createdAt", ">=", Timestamp.fromDate(weekStart)),
+            where("createdAt", "<=", Timestamp.fromDate(now))
+        );
+
+        const snapshot = await getDocs(weeklyQuery);
+
+        weeklyLogs = snapshot.docs.map(
+            doc => ({ id: doc.id, ...doc.data() } as UrgeLog)
+        );
+    }
+
+    const weeklyIntensity = Array(7).fill(0).map((_, i) => {
+        const d = new Date(weekStart);
+        d.setDate(d.getDate() + i);
+
+        const dayLogs = weeklyLogs.filter(log => {
             const logDate = log.createdAt.toDate();
-            return logDate.getDate() === d.getDate() &&
+
+            return logDate <= now &&
+                logDate.getDate() === d.getDate() &&
                 logDate.getMonth() === d.getMonth() &&
-                logDate.getFullYear() === d.getFullYear();
+                logDate.getFullYear() === d.getFullYear() &&
+                Number.isFinite(log.urgeLevel) &&
+                log.urgeLevel >= 1 &&
+                log.urgeLevel <= 10;
         });
 
-        const avgIntensity = dayLogs.length > 0
-            ? Number((dayLogs.reduce((sum, log) => sum + (log.urgeLevel || 0), 0) / dayLogs.length).toFixed(1))
+        const sampleCount = dayLogs.length;
+
+        const avgIntensity = sampleCount > 0
+            ? dayLogs.reduce(
+                (sum, log) => sum + log.urgeLevel,
+                0
+            ) / sampleCount
             : 0;
 
-        return { day: dayName, intensity: avgIntensity };
+        return {
+            day: days[d.getDay()],
+            intensity: avgIntensity,
+            sampleCount
+        };
     });
 
     const sevenDaysAgo = new Date();

@@ -330,7 +330,7 @@ export default function DashboardPage() {
                     <UrgeChart data={chartData} />
                 </div>
                 <div className="col-span-1 lg:col-span-3 h-full">
-                    <DailyAction />
+                    <DailyAction programDay={programDay} />
                 </div>
             </div>
 

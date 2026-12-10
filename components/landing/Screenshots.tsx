@@ -218,7 +218,7 @@ export function Screenshots() {
 
                             {/* Daily Action */}
                             <div className="scale-95 origin-top">
-                                <DailyAction />
+                                <DailyAction programDay={1} />
                             </div>
                         </div>
 

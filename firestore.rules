@@ -74,8 +74,66 @@ service cloud.firestore {
     
     // User Profiles:
     match /users/{userId} {
-      allow create, read, update, delete: if isOwner(userId);
-    }
+
+  allow read, delete: if isOwner(userId);
+
+  allow create: if isOwner(userId)
+    && request.resource.data.uid == userId
+    && request.resource.data.get('role', 'user') == 'user'
+    && request.resource.data.settings is map
+    && request.resource.data.settings.isPro == false
+    && settingsKeysValid()
+    && request.resource.data.keys().hasOnly([
+      'uid',
+      'email',
+      'displayName',
+      'photoURL',
+      'role',
+      'createdAt',
+      'lastLogin',
+      'streak',
+      'longestStreak',
+      'lastRelapseDate',
+      'totalUrgesLogged',
+      'whyQuit',
+      'frequencyLevel',
+      'mainTriggers',
+      'motivationText',
+      'commitmentStatement',
+      'commitmentCreatedAt',
+      'starter7CurrentDay',
+      'transformationCurrentDay',
+      'points',
+      'rankLevel',
+      'settings'
+    ]);
+
+  allow update: if isOwner(userId)
+    && request.resource.data.diff(resource.data)
+      .affectedKeys().hasOnly([
+        'displayName',
+        'photoURL',
+        'whyQuit',
+        'motivationText',
+        'mainTriggers',
+        'frequencyLevel',
+        'commitmentStatement',
+        'commitmentCreatedAt',
+        'settings',
+        'lastLogin',
+        'streak',
+        'longestStreak',
+        'lastRelapseDate',
+        'totalUrgesLogged',
+        'starter7CurrentDay',
+        'transformationCurrentDay',
+        'points',
+        'rankLevel'
+      ])
+    && settingsKeysValid()
+    && request.resource.data.get('settings', {}).get('isPro', false)
+      == resource.data.get('settings', {}).get('isPro', false);
+}
 
     // Urge Logs:
     // Users can only create logs where the 'userId' field matches their UID.

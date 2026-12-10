@@ -42,12 +42,14 @@ export function UrgeChart({ data }: UrgeChartProps) {
                             axisLine={false}
                         />
                         <YAxis
-                            stroke="#94a3b8"
-                            fontSize={12}
-                            tickLine={false}
-                            axisLine={false}
-                            tickFormatter={(value) => `${value}`}
-                        />
+    stroke="#94a3b8"
+    fontSize={12}
+    tickLine={false}
+    axisLine={false}
+    allowDecimals={false}
+    tickFormatter={(value) => `${value}`}
+/>
+                      
                         <Tooltip
                             contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#fff' }}
                             cursor={{ fill: 'transparent' }}

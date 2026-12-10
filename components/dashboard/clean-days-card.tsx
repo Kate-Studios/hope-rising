@@ -13,59 +13,75 @@ export function CleanDaysCard() {
     const [cleanDays, setCleanDays] = useState(0)
     const [totalDays, setTotalDays] = useState(0)
     const [loading, setLoading] = useState(true)
+    const [error, setError] = useState(false)
 
     useEffect(() => {
         if (!user) return
 
+        const userId = user.uid
+        let cancelled = false
+
         async function calculateCleanDays() {
+            setLoading(true)
+            setError(false)
+
             try {
                 const now = new Date()
-                const year = now.getFullYear()
-                const month = now.getMonth()
+                const startOfMonth = new Date(
+                    now.getFullYear(),
+                    now.getMonth(),
+                    1
+                )
 
-                // Start of current month
-                const startOfMonth = new Date(year, month, 1)
-                // End of current month (or today if you prefer "days so far", but requirement says "month visual")
-                // Let's use total days in month for the denominator, but mainly we act on data logged.
-
-                // Get last day of month
-                const endOfMonth = new Date(year, month + 1, 0)
-                const daysInMonth = endOfMonth.getDate()
-                setTotalDays(daysInMonth)
+                const daysElapsed = now.getDate()
 
                 const urgesRef = collection(db, 'urge_logs')
+
                 const q = query(
                     urgesRef,
-                    where('userId', '==', user?.uid),
+                    where('userId', '==', userId),
                     where('createdAt', '>=', Timestamp.fromDate(startOfMonth)),
-                    where('createdAt', '<=', Timestamp.fromDate(endOfMonth)),
+                    where('createdAt', '<=', Timestamp.fromDate(now)),
                     where('actedOut', '==', true)
                 )
 
                 const snapshot = await getDocs(q)
-                const relapses = snapshot.docs.map(doc => doc.data() as UrgeLog)
 
-                // Get unique days with relapse
-                const relapseDays = new Set(
-                    relapses.map(log => log.createdAt.toDate().toDateString())
+                const relapses = snapshot.docs.map(
+                    doc => doc.data() as UrgeLog
                 )
 
-                // But we only care about days *passed* so far? 
-                // Or "Clean Days This Month" usually implies potential clean days.
-                // Let's assume: Clean Days = (Days elapsed so far) - (Relapse Days) 
-                // OR simpler: Total Days in Month - Relapse Days (assuming standard goal is full month)
-                // Requirement: "cleanDays = totalDaysInMonth - relapseDaysCount"
+                const relapseDays = new Set(
+                    relapses.map(
+                        log => log.createdAt.toDate().toDateString()
+                    )
+                )
 
-                setCleanDays(daysInMonth - relapseDays.size)
+                if (!cancelled) {
+                    setTotalDays(daysElapsed)
+                    setCleanDays(
+                        Math.max(0, daysElapsed - relapseDays.size)
+                    )
+                }
 
             } catch (error) {
-                console.error("Error calculating clean days:", error)
+                console.error('Error calculating clean days:', error)
+
+                if (!cancelled) {
+                    setError(true)
+                }
             } finally {
-                setLoading(false)
+                if (!cancelled) {
+                    setLoading(false)
+                }
             }
         }
 
         calculateCleanDays()
+
+        return () => {
+            cancelled = true
+        }
     }, [user])
 
     if (loading) {
@@ -77,30 +93,47 @@ export function CleanDaysCard() {
         )
     }
 
-    const percentage = Math.round((cleanDays / totalDays) * 100)
+    const percentage = totalDays > 0
+        ? Math.round((cleanDays / totalDays) * 100)
+        : 0
 
     return (
         <Card className="h-full p-6 bg-slate-900/40 backdrop-blur-xl border border-white/10 flex flex-col justify-between">
+
             <div className="flex items-center justify-between mb-2">
-                <h3 className="font-semibold text-slate-200">Clean Days</h3>
+                <h3 className="font-semibold text-slate-200">
+                    Clean Days
+                </h3>
                 <Calendar className="h-5 w-5 text-indigo-400" />
             </div>
 
-            <div>
-                <div className="flex items-baseline gap-2 mb-4">
-                    <span className="text-3xl font-bold text-white">{cleanDays}</span>
-                    <span className="text-sm text-slate-500">/ {totalDays}</span>
-                </div>
+            {error ? (
+                <p className="text-sm text-slate-400">
+                    Unable to load clean days.
+                </p>
+            ) : (
+                <div>
+                    <div className="flex items-baseline gap-2 mb-4">
+                        <span className="text-3xl font-bold text-white">
+                            {cleanDays}
+                        </span>
+                        <span className="text-sm text-slate-500">
+                            / {totalDays}
+                        </span>
+                    </div>
 
-                {/* Progress Bar */}
-                <div className="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
-                    <div
-                        className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-1000"
-                        style={{ width: `${percentage}%` }}
-                    />
+                    <div className="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
+                        <div
+                            className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-1000"
+                            style={{ width: `${percentage}%` }}
+                        />
+                    </div>
+
+                    <p className="text-xs text-slate-400 mt-2 text-right">
+                        {percentage}% without logged relapse
+                    </p>
                 </div>
-                <p className="text-xs text-slate-400 mt-2 text-right">{percentage}% Success Rate</p>
-            </div>
+            )}
         </Card>
     )
 }

@@ -18,32 +18,45 @@ interface AuthFormProps {
 function getAuthErrorMessage(code: string, view: 'login' | 'signup') {
     switch (code) {
         case 'auth/operation-not-allowed':
-            return 'Email/Password sign-up Firebase Console e enable kora nai. Authentication > Sign-in method e giye Email/Password enable korun.'
+            return 'This sign-in method is currently unavailable.'
+
         case 'auth/email-already-in-use':
-            return 'Ei email diye agei account ache. Login korun ba onno email use korun.'
+            return 'Unable to create an account. Try signing in or using another email address.'
+
         case 'auth/invalid-email':
-            return 'Email format thik nei. Valid email din.'
+            return 'Please enter a valid email address.'
+
         case 'auth/weak-password':
-            return 'Password komjor. Minimum 6 character din.'
+            return 'Your password does not meet the password requirements.'
+
         case 'auth/invalid-credential':
-            return view === 'login'
-                ? 'Email/password vul. Abar check kore try korun.'
-                : 'Signup request invalid. Email/password check kore abar try korun.'
         case 'auth/user-not-found':
-            return 'Ei email er kono account pawa jay ni.'
         case 'auth/wrong-password':
-            return 'Password vul.'
+        case 'auth/user-disabled':
+            return view === 'login'
+                ? 'Invalid email or password. Please try again.'
+                : 'Unable to create your account. Please check your information.'
+
         case 'auth/network-request-failed':
-            return 'Network issue hocche. Internet check kore abar try korun.'
+            return 'Please check your internet connection and try again.'
+
         case 'auth/too-many-requests':
-            return 'Onk bar try kora hoyeche. Kichukhon pore abar try korun.'
+            return 'Too many attempts. Please wait a few minutes and try again.'
+
+        case 'auth/popup-closed-by-user':
+            return 'Google sign-in was cancelled. Please try again.'
+
+        case 'auth/popup-blocked':
+            return 'Please allow pop-ups in your browser and try again.'
+
         case 'auth/requests-from-referer-are-blocked':
-            return 'Current domain block kora. Firebase/Google Cloud e API key restrictions ba authorized domain check korun.'
+        case 'auth/unauthorized-domain':
+            return 'Sign-in is temporarily unavailable. Please contact support.'
+
         default:
-            return 'Authentication error hocche. Firebase config/auth settings check korun.'
+            return 'Something went wrong. Please try again.'
     }
 }
-
 export function AuthForm({ view }: AuthFormProps) {
     const router = useRouter()
     const [email, setEmail] = useState('')
@@ -68,7 +81,7 @@ export function AuthForm({ view }: AuthFormProps) {
             if (err instanceof FirebaseError) {
                 setError(getAuthErrorMessage(err.code, view))
             } else if (err instanceof Error) {
-                setError(err.message)
+                setError('Something went wrong. Please try again.')
             } else {
                 setError('An authentication error occurred')
             }
@@ -87,7 +100,7 @@ export function AuthForm({ view }: AuthFormProps) {
             if (err instanceof FirebaseError) {
                 setError(getAuthErrorMessage(err.code, view))
             } else if (err instanceof Error) {
-                setError(err.message)
+               setError('Something went wrong. Please try again.')
             } else {
                 setError('An error occurred with Google Sign-In')
             }

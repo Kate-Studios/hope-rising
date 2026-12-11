@@ -12,7 +12,8 @@ import {
     limit,
     getDocs,
     Timestamp,
-    runTransaction
+runTransaction,
+serverTimestamp
 } from "firebase/firestore";
 import { UserProfile, UrgeLog, JournalEntry, DailyCheckin, InterventionEvent } from "@/types/firestore";
 
@@ -91,7 +92,10 @@ export async function createUserProfile(uid: string, email: string, data: Partia
         ...data
     };
 
-    await setDoc(userRef, initialProfile, { merge: true });
+    await setDoc(userRef, {
+    ...initialProfile,
+    createdAt: serverTimestamp()
+}, { merge: true });
     return initialProfile;
 }
 
@@ -118,56 +122,55 @@ export async function updateUserProfile(uid: string, data: UserProfileUpdate) {
 
 export async function checkAndUpdateStreak(uid: string) {
     const userRef = doc(db, "users", uid);
-    const userSnap = await getDoc(userRef);
 
-    if (userSnap.exists()) {
+    return await runTransaction(db, async (tx) => {
+        const userSnap = await tx.get(userRef);
+
+        if (!userSnap.exists()) {
+            return null;
+        }
+
         const userData = userSnap.data() as UserProfile;
 
-        // Default to a safe past date if lastRelapseDate is missing (e.g., createdAt or now)
-        // If lastRelapseDate is null, it might mean they haven't relapsed since creating account.
-        // We'll calculate from createdAt in that case.
-        const createdAtDate = userData.createdAt?.toDate?.() || new Date();
-        const startDateRaw = userData.lastRelapseDate?.toDate?.() || createdAtDate;
-        const startDate = toStartOfDay(startDateRaw);
-        const now = toStartOfDay(new Date());
+        const startDate =
+            userData.lastRelapseDate?.toDate?.() ||
+            userData.createdAt?.toDate?.() ||
+            new Date();
 
-        // Calculate difference in days
-        const diffTime = now.getTime() - startDate.getTime();
-        const diffDays = diffTime < 0 ? 0 : Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        const millisecondsPerDay = 86400000;
 
-        // Only update if the calculated streak is different (and strictly arguably greater or equal, but let's trust the calc)
-        // Note: This logic assumes 'streak' is strictly 'days clean'. 
-        if (userData.streak !== diffDays) {
-            const updates: Partial<UserProfile> = {
-                streak: diffDays
-            };
+        const startDay = Math.floor(
+            startDate.getTime() / millisecondsPerDay
+        );
 
-            // Check for new High Score
-            if (diffDays > (userData.longestStreak || 0)) {
-                updates.longestStreak = diffDays;
-            }
+        const currentDay = Math.floor(
+            Date.now() / millisecondsPerDay
+        );
 
-            // Award daily points? Matches spec "Clean Day: +10 Points".
-            // Implementation detail: To avoid spamming points on every page load, we'd need a 'lastPointsAwardedDate'.
-            // For MVP/Free version, we might skip the points auto-add or simplisticly add it. 
-            // Let's stick to just updating the streak visuals for now to ensure data accuracy.
+        const streak = Math.max(0, currentDay - startDay);
 
-            try {
-                await updateDoc(userRef, updates);
-            } catch (error) {
-                // In stricter Firestore rule sets, streak persistence can be blocked.
-                // We still return the computed values so dashboard rendering doesn't fail.
-                console.warn("Unable to persist streak update; using computed streak locally.", error);
-            }
-            return { ...userData, ...updates };
+        const longestStreak = Math.max(
+            userData.longestStreak || 0,
+            streak
+        );
+
+        if (
+            userData.streak !== streak ||
+            userData.longestStreak !== longestStreak
+        ) {
+            tx.update(userRef, {
+                streak,
+                longestStreak
+            });
         }
-        return userData;
-    }
-    return null;
-}
 
-// Urge Log Helpers
-export async function addUrgeLog(log: Omit<UrgeLog, "id">) {
+        return {
+            ...userData,
+            streak,
+            longestStreak
+        };
+    });
+}export async function addUrgeLog(log: Omit<UrgeLog, "id">) {
     const logsRef = collection(db, "urge_logs");
         const {
         notes,
@@ -211,11 +214,14 @@ lastRewardEventType: "urge",
         };
 
         if (log.actedOut) {
-            updates.streak = 0;
-            updates.lastRelapseDate = Timestamp.now();
-        }
-
-        tx.update(userRef, updates);
+    tx.update(userRef, {
+        ...updates,
+        streak: 0,
+        lastRelapseDate: serverTimestamp()
+    });
+} else {
+    tx.update(userRef, updates);
+}
     });
 
     return newLogRef.id;

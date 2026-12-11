@@ -33,6 +33,147 @@ service cloud.firestore {
       return !('userId' in resource.data)
         || request.resource.data.userId == resource.data.userId;
     }
+function rewardEventValid(userId, eventType, collectionName) {
+  let eventId = request.resource.data.lastRewardEventId;
+  let receiptId = eventType + '_' + eventId;
+
+  let eventPath = /databases/$(database)/documents/$(collectionName)/$(eventId);
+  let receiptPath = /databases/$(database)/documents/users/$(userId)/reward_receipts/$(receiptId);
+
+  return eventId is string
+    && eventId.matches('[A-Za-z0-9_-]{1,128}')
+    && request.resource.data.lastRewardEventType == eventType
+    && !exists(eventPath)
+    && !exists(receiptPath)
+    && getAfter(eventPath).data.userId == userId
+    && getAfter(receiptPath).data.eventId == eventId
+    && getAfter(receiptPath).data.eventType == eventType;
+}
+
+function rewardUpdateValid(userId) {
+  let changed = request.resource.data
+    .diff(resource.data).affectedKeys();
+
+  let oldPoints = resource.data.get('points', 0);
+  let oldUrges = resource.data.get('totalUrgesLogged', 0);
+
+  return !changed.hasAny([
+    'points',
+    'totalUrgesLogged',
+    'lastRewardEventId',
+    'lastRewardEventType'
+  ])
+  || changed.hasAny([
+    'starter7CurrentDay',
+    'transformationCurrentDay'
+  ])
+  || (
+    changed.hasOnly([
+      'points',
+      'totalUrgesLogged',
+      'lastRewardEventId',
+      'lastRewardEventType',
+      'streak',
+      'lastRelapseDate'
+    ])
+    && request.resource.data.points == oldPoints + 5
+    && request.resource.data.totalUrgesLogged == oldUrges + 1
+    && rewardEventValid(userId, 'urge', 'urge_logs')
+  )
+  || (
+    changed.hasOnly([
+      'points',
+      'lastRewardEventId',
+      'lastRewardEventType'
+    ])
+    && request.resource.data.points == oldPoints + 15
+    && rewardEventValid(userId, 'journal', 'journal_entries')
+  );
+}
+function urgeRelapseValid() {
+  let eventId = request.resource.data.lastRewardEventId;
+
+  let event = getAfter(
+    /databases/$(database)/documents/urge_logs/$(eventId)
+  ).data;
+
+  let changed = request.resource.data
+    .diff(resource.data).affectedKeys();
+
+  return (
+    event.actedOut == true
+    && request.resource.data.streak == 0
+    && request.resource.data.lastRelapseDate == request.time
+  ) || (
+    event.actedOut == false
+    && !changed.hasAny(['streak', 'lastRelapseDate'])
+  );
+}
+
+function relapseUpdateValid() {
+  let changed = request.resource.data
+    .diff(resource.data).affectedKeys();
+
+  let isUrgeReward = changed.hasAny([
+    'lastRewardEventId',
+    'lastRewardEventType'
+  ]) && request.resource.data.get('lastRewardEventType', '') == 'urge';
+
+  return (
+    isUrgeReward && urgeRelapseValid()
+  ) || (
+    !isUrgeReward
+    && !changed.hasAny(['lastRelapseDate'])
+  );
+}
+function streakValuesValid() {
+  let relapse = resource.data.get('lastRelapseDate', null);
+  let start = relapse is timestamp
+    ? relapse
+    : resource.data.createdAt;
+
+  let streak = request.resource.data.streak;
+  let longest = request.resource.data.longestStreak;
+  let oldLongest = resource.data.get('longestStreak', 0);
+
+  return start is timestamp
+    && streak is int
+    && streak >= 0
+    && longest is int
+    && (
+      (
+        start.date() > request.time.date()
+        && streak == 0
+      ) || (
+        start.date() <= request.time.date()
+        && (request.time.date() - start.date()).seconds()
+          == streak * 86400
+      )
+    )
+    && longest == (
+      streak > oldLongest ? streak : oldLongest
+    );
+}
+
+function streakUpdateValid() {
+  let changed = request.resource.data
+    .diff(resource.data).affectedKeys();
+
+  return !changed.hasAny(['rankLevel'])
+    && (
+      !changed.hasAny(['streak', 'longestStreak'])
+      || (
+        changed.hasAny(['lastRelapseDate'])
+        && request.resource.data.lastRelapseDate == request.time
+        && request.resource.data.streak == 0
+        && !changed.hasAny(['longestStreak'])
+      )
+      || (
+        changed.hasOnly(['streak', 'longestStreak'])
+        && streakValuesValid()
+      )
+    );
+}
 function programProgressValid() {
   let changed = request.resource.data
     .diff(resource.data).affectedKeys();
@@ -119,6 +260,12 @@ function programProgressValid() {
     && request.resource.data.starter7CurrentDay == 1
     && request.resource.data.get('transformationCurrentDay', 1) == 1
     && request.resource.data.points == 0
+&& request.resource.data.totalUrgesLogged == 0
+&& request.resource.data.get('lastRelapseDate', null) == null
+&& request.resource.data.createdAt == request.time
+&& request.resource.data.get('streak', 0) == 0
+&& request.resource.data.get('longestStreak', 0) == 0
+&& request.resource.data.get('rankLevel', 'Novice') == 'Novice'
     && settingsKeysValid()
     && request.resource.data.keys().hasOnly([
       'uid',
@@ -140,9 +287,7 @@ function programProgressValid() {
       'commitmentCreatedAt',
       'starter7CurrentDay',
       'transformationCurrentDay',
-      'points',
-      'rankLevel',
-      'settings'
+      'points', 'rankLevel', 'settings'
     ]);
 
   allow update: if isOwner(userId)
@@ -165,13 +310,38 @@ function programProgressValid() {
         'starter7CurrentDay',
         'transformationCurrentDay',
         'points',
-        'rankLevel'
+'lastRewardEventId',
+'lastRewardEventType',
+'rankLevel'
       ])
     && settingsKeysValid()
     && request.resource.data.get('settings', {}).get('isPro', false)
 == resource.data.get('settings', {}).get('isPro', false)
-    && programProgressValid();}
+    && programProgressValid()
+&& rewardUpdateValid(userId)
+&& relapseUpdateValid()
+&& streakUpdateValid();}
+match /users/{userId}/reward_receipts/{receiptId} {
+  allow read: if false;
 
+  allow create: if isOwner(userId)
+    && request.resource.data.keys().hasOnly([
+      'eventId',
+      'eventType'
+    ])
+    && request.resource.data.eventType in ['urge', 'journal']
+    && receiptId == request.resource.data.eventType + '_'
+      + request.resource.data.eventId
+    && getAfter(/databases/$(database)/documents/users/$(userId))
+      .data.lastRewardEventId == request.resource.data.eventId
+    && getAfter(/databases/$(database)/documents/users/$(userId))
+      .data.lastRewardEventType == request.resource.data.eventType
+    && getAfter(/databases/$(database)/documents/users/$(userId))
+      .data.points > get(/databases/$(database)/documents/users/$(userId))
+      .data.points;
+
+  allow update, delete: if false;
+}
     // Urge Logs:
     // Users can only create logs where the 'userId' field matches their UID.
     // Users can only read logs where the 'userId' field matches their UID.
@@ -339,3 +509,4 @@ function programProgressValid() {
     }
   }
 }
+

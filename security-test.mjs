@@ -1,3 +1,4 @@
+import { serverTimestamp as profileServerTimestamp } from 'firebase/firestore';
 import { deleteDoc } from 'firebase/firestore';
 import {
     initializeApp as initializeAdminApp,
@@ -66,8 +67,7 @@ function makeProfile(user) {
     return {
         uid: user.uid,
         email: user.email,
-        createdAt: Timestamp.now(),
-        lastLogin: Timestamp.now(),
+createdAt: profileServerTimestamp(),        lastLogin: Timestamp.now(),
         streak: 0,
         longestStreak: 0,
         lastRelapseDate: null,
@@ -357,7 +357,169 @@ await deleteDoc(testRewardRef);
 await expectDenied('Recreate deleted activity for reward', () =>
     testUrgeReward()
 );
-        process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
+    const { serverTimestamp: relapseServerTimestamp } =
+    await import('firebase/firestore');
+
+await expectDenied('Manually change relapse date', () =>
+    updateDoc(profile, {
+        lastRelapseDate: Timestamp.fromMillis(0)
+    })
+);
+
+async function testRelapse(actedOut, recoveryFields) {
+    const eventRef = doc(a.db, 'urge_logs', randomUUID());
+
+    await runTransaction(a.db, async tx => {
+        const snapshot = await tx.get(profile);
+
+        tx.set(eventRef, {
+            userId: userA.uid,
+            urgeLevel: 5,
+            triggerType: 'Testing',
+            actedOut,
+            timeOfDay: 'morning',
+            createdAt: Timestamp.now()
+        });
+
+        tx.set(
+            doc(
+                a.db,
+                'users',
+                userA.uid,
+                'reward_receipts',
+                `urge_${eventRef.id}`
+            ),
+            {
+                eventId: eventRef.id,
+                eventType: 'urge'
+            }
+        );
+
+        tx.update(profile, {
+            points: snapshot.data().points + 5,
+            totalUrgesLogged:
+                snapshot.data().totalUrgesLogged + 1,
+            lastRewardEventId: eventRef.id,
+            lastRewardEventType: 'urge',
+            ...recoveryFields
+        });
+    });
+}
+
+await expectDenied('Non-relapse changes relapse date', () =>
+    testRelapse(false, {
+        streak: 0,
+        lastRelapseDate: relapseServerTimestamp()
+    })
+);
+
+await expectDenied('Relapse uses forged timestamp', () =>
+    testRelapse(true, {
+        streak: 0,
+        lastRelapseDate: Timestamp.fromMillis(0)
+    })
+);
+
+await expectDenied('Relapse without timestamp', () =>
+    testRelapse(true, {
+        streak: 0
+    })
+);
+
+await expectDenied('Relapse without proper streak reset', () =>
+    testRelapse(true, {
+        streak: 99,
+        lastRelapseDate: relapseServerTimestamp()
+    })
+);
+
+await testRelapse(true, {
+    streak: 0,
+    lastRelapseDate: relapseServerTimestamp()
+});
+
+const relapseProfile = await getDoc(profile);
+
+if (
+    relapseProfile.data().streak !== 0 ||
+    !relapseProfile.data().lastRelapseDate
+) {
+    throw new Error('FAIL: Legitimate relapse');
+}
+
+console.log('PASS: Legitimate relapse');
+
+await expectDenied('Erase relapse date', () =>
+    updateDoc(profile, {
+        lastRelapseDate: null
+    })
+);    
+await expectDenied('Manipulate current streak', () =>
+    updateDoc(profile, { streak: 999 })
+);
+
+await expectDenied('Manipulate longest streak', () =>
+    updateDoc(profile, { longestStreak: 999 })
+);
+
+await expectDenied('Change rank manually', () =>
+    updateDoc(profile, { rankLevel: 'Master' })
+);
+
+await expectDenied('Backdate existing account', () =>
+    updateDoc(profile, {
+        createdAt: Timestamp.fromMillis(0)
+    })
+);
+
+const recoveryTestRef = doc(b.db, 'users', userB.uid);
+
+const recoveryTestProfile = {
+    uid: userB.uid,
+    email: userB.email || '',
+    createdAt: profileServerTimestamp(),
+    streak: 0,
+    longestStreak: 0,
+    lastRelapseDate: null,
+    totalUrgesLogged: 0,
+    points: 0,
+    starter7CurrentDay: 1,
+    rankLevel: 'Novice',
+    settings: {
+        isPro: false,
+        notifications: true,
+        theme: 'dark'
+    }
+};
+
+await expectDenied('New account backdates creation', () =>
+    setDoc(recoveryTestRef, {
+        ...recoveryTestProfile,
+        createdAt: Timestamp.fromMillis(0)
+    })
+);
+
+await expectDenied('New account starts with fake streak', () =>
+    setDoc(recoveryTestRef, {
+        ...recoveryTestProfile,
+        streak: 100
+    })
+);
+
+await expectDenied('New account starts with fake record', () =>
+    setDoc(recoveryTestRef, {
+        ...recoveryTestProfile,
+        longestStreak: 100
+    })
+);
+
+await expectDenied('New account starts with fake rank', () =>
+    setDoc(recoveryTestRef, {
+        ...recoveryTestProfile,
+        rankLevel: 'Master'
+    })
+);
+process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
 
     const adminApp = initializeAdminApp({
         projectId: 'demo-hoperising'
@@ -388,7 +550,50 @@ await expectDenied('Recreate deleted activity for reward', () =>
             role: 'admin'
         }, { merge: true });
 
-        const metric = await getDoc(
+        const streakTestRef = doc(b.db, 'users', userB.uid);
+
+await adminDb.collection('users').doc(userB.uid).set({
+    createdAt: new Date(Date.now() - 5 * 86400000),
+    lastRelapseDate: null,
+    streak: 0,
+    longestStreak: 0,
+    rankLevel: 'Novice'
+}, { merge: true });
+
+await updateDoc(streakTestRef, {
+    streak: 5,
+    longestStreak: 5
+});
+
+console.log('PASS: Legitimate streak increase');
+
+await adminDb.collection('users').doc(userB.uid).set({
+    lastRelapseDate: new Date(Date.now() - 2 * 86400000),
+    streak: 0,
+    longestStreak: 10
+}, { merge: true });
+
+await expectDenied('Ignore relapse in streak calculation', () =>
+    updateDoc(streakTestRef, {
+        streak: 5,
+        longestStreak: 10
+    })
+);
+
+await expectDenied('Reduce longest streak record', () =>
+    updateDoc(streakTestRef, {
+        streak: 2,
+        longestStreak: 2
+    })
+);
+
+await updateDoc(streakTestRef, {
+    streak: 2,
+    longestStreak: 10
+});
+
+console.log('PASS: Preserve longest streak after relapse');
+const metric = await getDoc(
             doc(b.db, 'system_metrics', metricId)
         );
 
@@ -652,7 +857,7 @@ await expectDenied('Recreate deleted activity for reward', () =>
         })
     );
 
-    console.log('\nALL 49 SECURITY TESTS PASSED');} catch (error) {
+    console.log('\nALL 82 SECURITY TESTS PASSED');} catch (error) {
     console.error('SECURITY TEST FAILED:', error);
     process.exitCode = 1;
 } finally {

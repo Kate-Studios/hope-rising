@@ -1,3 +1,14 @@
+import {
+    initializeApp as initializeAdminApp,
+    deleteApp as deleteAdminApp
+} from 'firebase-admin/app';
+
+import {
+    getFirestore as getAdminFirestore
+} from 'firebase-admin/firestore';
+
+
+
 import { initializeApp, deleteApp } from 'firebase/app';
 import {
     getAuth,
@@ -179,7 +190,64 @@ try {
 
     console.log('PASS: Journal transaction');
 
-    console.log('\nALL 11 SECURITY TESTS PASSED');
+        process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
+
+    const adminApp = initializeAdminApp({
+        projectId: 'demo-hoperising'
+    }, 'security-seeder');
+
+    try {
+        const adminDb = getAdminFirestore(adminApp);
+        const metricId = randomUUID();
+
+        await adminDb.collection('system_metrics')
+            .doc(metricId)
+            .set({ totalUsers: 2 });
+
+        await expectDenied('Regular user reads system metrics', () =>
+            getDoc(doc(a.db, 'system_metrics', metricId))
+        );
+
+        await expectDenied('Guest reads system metrics', () =>
+            getDoc(doc(guest.db, 'system_metrics', metricId))
+        );
+
+        await expectDenied('User without profile reads metrics', () =>
+            getDoc(doc(b.db, 'system_metrics', metricId))
+        );
+
+        await adminDb.collection('users').doc(userB.uid).set({
+            uid: userB.uid,
+            role: 'admin'
+        }, { merge: true });
+
+        const metric = await getDoc(
+            doc(b.db, 'system_metrics', metricId)
+        );
+
+        if (!metric.exists() || metric.data().totalUsers !== 2) {
+            throw new Error('FAIL: Administrator reads metrics');
+        }
+
+        console.log('PASS: Administrator reads metrics');
+
+        await expectDenied('Regular user modifies metrics', () =>
+            updateDoc(doc(a.db, 'system_metrics', metricId), {
+                totalUsers: 999
+            })
+        );
+
+        await expectDenied('Administrator modifies metrics from client', () =>
+            updateDoc(doc(b.db, 'system_metrics', metricId), {
+                totalUsers: 999
+            })
+        );
+
+    } finally {
+        await deleteAdminApp(adminApp);
+    }
+
+    console.log('\nALL 17 SECURITY TESTS PASSED');
 } catch (error) {
     console.error('SECURITY TEST FAILED:', error);
     process.exitCode = 1;

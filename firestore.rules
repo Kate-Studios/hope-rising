@@ -439,25 +439,15 @@ match /users/{userId}/reward_receipts/{receiptId} {
         && userIdStableOnUpdate();
     }
 
-    // Accountability Partners
-    match /accountability_partners/{partnershipId} {
-      allow create: if isSignedIn() && request.resource.data.requesterId == request.auth.uid;
-      allow read, delete: if isPartnershipMember();
-      allow update: if isPartnershipMember()
-        && request.resource.data.requesterId == resource.data.requesterId
-        && request.resource.data.partnerId == resource.data.partnerId;
-    }
+    // Accountability Partners - disabled until implemented
+match /accountability_partners/{partnershipId} {
+  allow read, write: if false;
+}
 
-    // Partner Check-ins
-    match /partner_checkins/{checkinId} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow read: if canReadPartnerCheckin();
-      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow update: if isSignedIn()
-        && resource.data.userId == request.auth.uid
-        && request.resource.data.userId == resource.data.userId
-        && request.resource.data.partnerUserId == resource.data.partnerUserId;
-    }
+// Partner Check-ins - disabled until implemented
+match /partner_checkins/{checkinId} {
+  allow read, write: if false;
+}
 
     // Notifications
     match /notifications/{notificationId} {

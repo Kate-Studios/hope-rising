@@ -593,6 +593,60 @@ await updateDoc(streakTestRef, {
 });
 
 console.log('PASS: Preserve longest streak after relapse');
+const partnerCollections = [
+    {
+        name: 'accountability_partners',
+        data: {
+            requesterId: userA.uid,
+            partnerId: userB.uid,
+            status: 'accepted'
+        }
+    },
+    {
+        name: 'partner_checkins',
+        data: {
+            userId: userA.uid,
+            partnerUserId: userB.uid
+        }
+    }
+];
+
+for (const item of partnerCollections) {
+    const id = randomUUID();
+
+    await adminDb.collection(item.name).doc(id).set(item.data);
+
+    const ownRef = doc(a.db, item.name, id);
+    const partnerRef = doc(b.db, item.name, id);
+    const guestRef = doc(guest.db, item.name, id);
+
+    await expectDenied(`${item.name}: owner reads`, () =>
+        getDoc(ownRef)
+    );
+
+    await expectDenied(`${item.name}: partner reads`, () =>
+        getDoc(partnerRef)
+    );
+
+    await expectDenied(`${item.name}: guest reads`, () =>
+        getDoc(guestRef)
+    );
+
+    await expectDenied(`${item.name}: create`, () =>
+        setDoc(
+            doc(a.db, item.name, randomUUID()),
+            item.data
+        )
+    );
+
+    await expectDenied(`${item.name}: update`, () =>
+        updateDoc(ownRef, { status: 'accepted-test' })
+    );
+
+    await expectDenied(`${item.name}: delete`, () =>
+        deleteDoc(ownRef)
+    );
+}
 const metric = await getDoc(
             doc(b.db, 'system_metrics', metricId)
         );
@@ -857,7 +911,7 @@ const metric = await getDoc(
         })
     );
 
-    console.log('\nALL 82 SECURITY TESTS PASSED');} catch (error) {
+    console.log('\nALL 94 SECURITY TESTS PASSED');} catch (error) {
     console.error('SECURITY TEST FAILED:', error);
     process.exitCode = 1;
 } finally {

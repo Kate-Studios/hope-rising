@@ -152,10 +152,12 @@ try {
         getDoc(doc(guest.db, 'users', userA.uid))
     );
 
+       const rewardedUrgeRef = doc(a.db, 'urge_logs', randomUUID());
+
     await runTransaction(a.db, async tx => {
         const snapshot = await tx.get(profile);
 
-        tx.set(doc(a.db, 'urge_logs', randomUUID()), {
+        tx.set(rewardedUrgeRef, {
             userId: userA.uid,
             urgeLevel: 5,
             triggerType: 'Testing',
@@ -164,15 +166,58 @@ try {
             createdAt: Timestamp.now()
         });
 
+        tx.set(
+            doc(a.db, 'users', userA.uid, 'reward_receipts',
+                `urge_${rewardedUrgeRef.id}`),
+            {
+                eventId: rewardedUrgeRef.id,
+                eventType: 'urge'
+            }
+        );
+
         tx.update(profile, {
             points: snapshot.data().points + 5,
-            totalUrgesLogged: 1
+            totalUrgesLogged: 1,
+            lastRewardEventId: rewardedUrgeRef.id,
+            lastRewardEventType: 'urge'
         });
     });
 
     console.log('PASS: Urge log transaction');
 
+    const rewardedJournalRef = doc(a.db, 'journal_entries', randomUUID());
+
     await runTransaction(a.db, async tx => {
+        const snapshot = await tx.get(profile);
+
+        tx.set(rewardedJournalRef, {
+            userId: userA.uid,
+            title: 'Test',
+            body: 'Dummy journal entry',
+            moodScore: 3,
+            tags: [],
+            createdAt: Timestamp.now()
+        });
+
+        tx.set(
+            doc(a.db, 'users', userA.uid, 'reward_receipts',
+                `journal_${rewardedJournalRef.id}`),
+            {
+                eventId: rewardedJournalRef.id,
+                eventType: 'journal'
+            }
+        );
+
+        tx.update(profile, {
+            points: snapshot.data().points + 15,
+            lastRewardEventId: rewardedJournalRef.id,
+            lastRewardEventType: 'journal'
+        });
+    });
+
+    console.log('PASS: Journal transaction');
+    await expectDenied('Journal reward without receipt', () =>
+    runTransaction(a.db, async tx => {
         const snapshot = await tx.get(profile);
 
         tx.set(doc(a.db, 'journal_entries', randomUUID()), {
@@ -187,10 +232,131 @@ try {
         tx.update(profile, {
             points: snapshot.data().points + 15
         });
+    })
+);
+const rewardTestProfile = await getDoc(profile);
+
+await expectDenied('Unauthorized points increase', () =>
+    updateDoc(profile, {
+        points: rewardTestProfile.data().points + 10000
+    })
+);
+
+await expectDenied('Unauthorized urge count increase', () =>
+    updateDoc(profile, {
+        totalUrgesLogged: rewardTestProfile.data().totalUrgesLogged + 100
+    })
+);
+
+await expectDenied('Forge reward reference', () =>
+    updateDoc(profile, {
+        lastRewardEventId: randomUUID(),
+        lastRewardEventType: 'urge'
+    })
+);
+
+const testRewardRef = doc(a.db, 'urge_logs', randomUUID());
+
+const testReceiptRef = doc(
+    a.db,
+    'users',
+    userA.uid,
+    'reward_receipts',
+    `urge_${testRewardRef.id}`
+);
+
+const testReceiptData = {
+    eventId: testRewardRef.id,
+    eventType: 'urge'
+};
+
+async function testUrgeReward(
+    includeEvent = true,
+    includeReceipt = true,
+    award = 5
+) {
+    await runTransaction(a.db, async tx => {
+        const snapshot = await tx.get(profile);
+
+        if (includeEvent) {
+            tx.set(testRewardRef, {
+                userId: userA.uid,
+                urgeLevel: 5,
+                triggerType: 'Testing',
+                actedOut: false,
+                timeOfDay: 'morning',
+                createdAt: Timestamp.now()
+            });
+        }
+
+        if (includeReceipt) {
+            tx.set(testReceiptRef, testReceiptData);
+        }
+
+        tx.update(profile, {
+            points: snapshot.data().points + award,
+            totalUrgesLogged:
+                snapshot.data().totalUrgesLogged + 1,
+            lastRewardEventId: testRewardRef.id,
+            lastRewardEventType: 'urge'
+        });
     });
+}
 
-    console.log('PASS: Journal transaction');
+await expectDenied('Create receipt without reward', () =>
+    setDoc(testReceiptRef, testReceiptData)
+);
 
+await expectDenied('Reward without activity', () =>
+    testUrgeReward(false, true)
+);
+
+await expectDenied('Reward without receipt', () =>
+    testUrgeReward(true, false)
+);
+
+await expectDenied('Incorrect urge reward amount', () =>
+    testUrgeReward(true, true, 500)
+);
+
+await testUrgeReward();
+
+const rewardedProfile = await getDoc(profile);
+
+if (
+    rewardedProfile.data().points !==
+        rewardTestProfile.data().points + 5 ||
+    rewardedProfile.data().totalUrgesLogged !==
+        rewardTestProfile.data().totalUrgesLogged + 1
+) {
+    throw new Error('FAIL: Correct urge reward');
+}
+
+console.log('PASS: Correct urge reward');
+
+await expectDenied('Claim duplicate reward', () =>
+    testUrgeReward()
+);
+
+await expectDenied('Read reward receipt', () =>
+    getDoc(testReceiptRef)
+);
+
+await expectDenied('Modify reward receipt', () =>
+    updateDoc(testReceiptRef, {
+        eventType: 'journal'
+    })
+);
+
+await expectDenied('Delete reward receipt', () =>
+    deleteDoc(testReceiptRef)
+);
+
+await deleteDoc(testRewardRef);
+
+await expectDenied('Recreate deleted activity for reward', () =>
+    testUrgeReward()
+);
         process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
 
     const adminApp = initializeAdminApp({

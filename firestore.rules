@@ -33,7 +33,38 @@ service cloud.firestore {
       return !('userId' in resource.data)
         || request.resource.data.userId == resource.data.userId;
     }
+function programProgressValid() {
+  let changed = request.resource.data
+    .diff(resource.data).affectedKeys();
 
+  let starterDay = resource.data.get('starter7CurrentDay', 1);
+  let proDay = resource.data.get('transformationCurrentDay', 1);
+  let points = resource.data.get('points', 0);
+
+  return (
+    !changed.hasAny([
+      'starter7CurrentDay',
+      'transformationCurrentDay'
+    ])
+  ) || (
+    changed.hasOnly(['starter7CurrentDay', 'points'])
+    && starterDay is int
+    && starterDay >= 1
+    && starterDay <= 7
+    && request.resource.data.starter7CurrentDay is int
+    && request.resource.data.starter7CurrentDay == starterDay + 1
+    && request.resource.data.points == points + 50
+  ) || (
+    changed.hasOnly(['transformationCurrentDay', 'points'])
+    && resource.data.get('settings', {}).get('isPro', false) == true
+    && proDay is int
+    && proDay >= 1
+    && proDay <= 30
+    && request.resource.data.transformationCurrentDay is int
+    && request.resource.data.transformationCurrentDay == proDay + 1
+    && request.resource.data.points == points + 100
+  );
+}
     function settingsKeysValid() {
       return !('settings' in request.resource.data)
         || request.resource.data.settings.keys().hasOnly(['notifications', 'theme', 'isPro']);
@@ -85,6 +116,9 @@ service cloud.firestore {
     && request.resource.data.get('role', 'user') == 'user'
     && request.resource.data.settings is map
     && request.resource.data.settings.isPro == false
+    && request.resource.data.starter7CurrentDay == 1
+    && request.resource.data.get('transformationCurrentDay', 1) == 1
+    && request.resource.data.points == 0
     && settingsKeysValid()
     && request.resource.data.keys().hasOnly([
       'uid',
@@ -135,8 +169,8 @@ service cloud.firestore {
       ])
     && settingsKeysValid()
     && request.resource.data.get('settings', {}).get('isPro', false)
-      == resource.data.get('settings', {}).get('isPro', false);
-}
+== resource.data.get('settings', {}).get('isPro', false)
+    && programProgressValid();}
 
     // Urge Logs:
     // Users can only create logs where the 'userId' field matches their UID.

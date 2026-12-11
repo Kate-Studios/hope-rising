@@ -343,7 +343,150 @@ try {
     await deleteDoc(checkinA);
     console.log('PASS: Delete own check-in');
 
-    console.log('\nALL 32 SECURITY TESTS PASSED');} catch (error) {
+        const c = createClient('program-test');
+
+    const userC = (await createUserWithEmailAndPassword(
+        c.auth,
+        `${randomUUID()}@example.com`,
+        'TestPassword123!'
+    )).user;
+
+    const programProfile = doc(c.db, 'users', userC.uid);
+
+    await expectDenied('New account starts at Day 7', () =>
+        setDoc(programProfile, {
+            ...makeProfile(userC),
+            starter7CurrentDay: 7
+        })
+    );
+
+    await expectDenied('New account starts with Pro progress', () =>
+        setDoc(programProfile, {
+            ...makeProfile(userC),
+            transformationCurrentDay: 30
+        })
+    );
+
+    await expectDenied('New account creates unauthorized points', () =>
+        setDoc(programProfile, {
+            ...makeProfile(userC),
+            points: 9999
+        })
+    );
+
+    await setDoc(programProfile, makeProfile(userC));
+    console.log('PASS: Normal program initialization');
+
+    await expectDenied('Skip program days', () =>
+        updateDoc(programProfile, {
+            starter7CurrentDay: 7,
+            points: 50
+        })
+    );
+
+    await expectDenied('Claim incorrect completion points', () =>
+        updateDoc(programProfile, {
+            starter7CurrentDay: 2,
+            points: 9999
+        })
+    );
+
+    await updateDoc(programProfile, {
+        starter7CurrentDay: 2,
+        points: 50
+    });
+    console.log('PASS: Complete free program day');
+
+    await expectDenied('Reverse program progress', () =>
+        updateDoc(programProfile, {
+            starter7CurrentDay: 1,
+            points: 100
+        })
+    );
+
+    await expectDenied('Free user advances Pro program', () =>
+        updateDoc(programProfile, {
+            transformationCurrentDay: 2,
+            points: 150
+        })
+    );
+
+    await expectDenied('Advance both programs together', () =>
+        updateDoc(programProfile, {
+            starter7CurrentDay: 3,
+            transformationCurrentDay: 2,
+            points: 150
+        })
+    );
+
+    for (let day = 3; day <= 8; day++) {
+        await updateDoc(programProfile, {
+            starter7CurrentDay: day,
+            points: (day - 1) * 50
+        });
+    }
+
+    console.log('PASS: Complete seven-day program');
+
+    await expectDenied('Advance beyond free program completion', () =>
+        updateDoc(programProfile, {
+            starter7CurrentDay: 9,
+            points: 400
+        })
+    );
+
+    process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
+
+    const proSeeder = initializeAdminApp({
+        projectId: 'demo-hoperising'
+    }, 'program-seeder');
+
+    try {
+        await getAdminFirestore(proSeeder)
+            .collection('users')
+            .doc(userC.uid)
+            .update({ 'settings.isPro': true });
+    } finally {
+        await deleteAdminApp(proSeeder);
+    }
+
+    await expectDenied('Pro user skips days', () =>
+        updateDoc(programProfile, {
+            transformationCurrentDay: 10,
+            points: 450
+        })
+    );
+
+    await expectDenied('Pro user claims incorrect points', () =>
+        updateDoc(programProfile, {
+            transformationCurrentDay: 2,
+            points: 9999
+        })
+    );
+
+    await updateDoc(programProfile, {
+        transformationCurrentDay: 2,
+        points: 450
+    });
+    console.log('PASS: Complete Pro program day');
+
+    for (let day = 3; day <= 31; day++) {
+        await updateDoc(programProfile, {
+            transformationCurrentDay: day,
+            points: 350 + (day - 1) * 100
+        });
+    }
+
+    console.log('PASS: Complete 30-day Pro program');
+
+    await expectDenied('Advance beyond Pro program completion', () =>
+        updateDoc(programProfile, {
+            transformationCurrentDay: 32,
+            points: 3450
+        })
+    );
+
+    console.log('\nALL 49 SECURITY TESTS PASSED');} catch (error) {
     console.error('SECURITY TEST FAILED:', error);
     process.exitCode = 1;
 } finally {

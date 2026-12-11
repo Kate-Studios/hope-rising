@@ -1,3 +1,4 @@
+import { deleteDoc } from 'firebase/firestore';
 import {
     initializeApp as initializeAdminApp,
     deleteApp as deleteAdminApp
@@ -247,8 +248,102 @@ try {
         await deleteAdminApp(adminApp);
     }
 
-    console.log('\nALL 17 SECURITY TESTS PASSED');
-} catch (error) {
+    const dateKey = '2026-12-10';
+
+    const checkinA = doc(
+        a.db,
+        'daily_checkins',
+        `${userA.uid}_${dateKey}`
+    );
+
+    const checkinData = {
+        userId: userA.uid,
+        dateKey,
+        mood: 4,
+        energy: 3,
+        urgeRisk: 'low',
+        intention: 'Security test',
+        createdAt: Timestamp.now()
+    };
+
+    const missing = await getDoc(checkinA);
+
+    if (missing.exists()) {
+        throw new Error('FAIL: Own missing check-in');
+    }
+
+    console.log('PASS: Own missing check-in');
+
+    await expectDenied('Read another user missing check-in', () =>
+        getDoc(doc(b.db, 'daily_checkins', checkinA.id))
+    );
+
+    await expectDenied('Create check-in under another user ID', () =>
+        setDoc(
+            doc(a.db, 'daily_checkins', `${userB.uid}_${dateKey}`),
+            checkinData
+        )
+    );
+
+    await expectDenied('Forge check-in ownership', () =>
+        setDoc(checkinA, {
+            ...checkinData,
+            userId: userB.uid
+        })
+    );
+
+    await expectDenied('Create mismatched check-in date', () =>
+        setDoc(checkinA, {
+            ...checkinData,
+            dateKey: '2026-12-09'
+        })
+    );
+
+    await setDoc(checkinA, checkinData);
+    console.log('PASS: Create own check-in');
+
+    const saved = await getDoc(checkinA);
+
+    if (!saved.exists()) {
+        throw new Error('FAIL: Read own check-in');
+    }
+
+    console.log('PASS: Read own check-in');
+
+    await updateDoc(checkinA, { mood: 5 });
+    console.log('PASS: Update own check-in');
+
+    await expectDenied('Read another user check-in', () =>
+        getDoc(doc(b.db, 'daily_checkins', checkinA.id))
+    );
+
+    await expectDenied('Guest reads check-in', () =>
+        getDoc(doc(guest.db, 'daily_checkins', checkinA.id))
+    );
+
+    await expectDenied('Change check-in ownership', () =>
+        updateDoc(checkinA, { userId: userB.uid })
+    );
+
+    await expectDenied('Change check-in date', () =>
+        updateDoc(checkinA, { dateKey: '2026-12-09' })
+    );
+
+    await expectDenied('Modify another user check-in', () =>
+        updateDoc(
+            doc(b.db, 'daily_checkins', checkinA.id),
+            { mood: 1 }
+        )
+    );
+
+    await expectDenied('Delete another user check-in', () =>
+        deleteDoc(doc(b.db, 'daily_checkins', checkinA.id))
+    );
+
+    await deleteDoc(checkinA);
+    console.log('PASS: Delete own check-in');
+
+    console.log('\nALL 32 SECURITY TESTS PASSED');} catch (error) {
     console.error('SECURITY TEST FAILED:', error);
     process.exitCode = 1;
 } finally {

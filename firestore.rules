@@ -23,8 +23,11 @@ service cloud.firestore {
     }
 
     function ownsDailyCheckinDoc(checkinId) {
-      return isSignedIn() && checkinId.matches('^' + request.auth.uid + '_.*$');
-    }
+  return isSignedIn()
+    && checkinId.matches('.*_[0-9]{4}-[0-9]{2}-[0-9]{2}')
+    && checkinId.replace('_[0-9]{4}-[0-9]{2}-[0-9]{2}$', '')
+      == request.auth.uid;
+}
 
     function userIdStableOnUpdate() {
       return !('userId' in resource.data)
@@ -157,13 +160,26 @@ service cloud.firestore {
 
     // Daily Check-ins (legacy/active app flow)
     match /daily_checkins/{checkinId} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow read: if isSignedIn() && checkinId.matches(request.auth.uid + '.*');
-      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow update: if isSignedIn()
-        && resource.data.userId == request.auth.uid
-        && request.resource.data.userId == request.auth.uid;
-    }
+
+  allow get: if ownsDailyCheckinDoc(checkinId)
+    && (resource == null || userIdMatchesExisting());
+
+  allow create: if ownsDailyCheckinDoc(checkinId)
+    && userIdMatchesCreate()
+    && request.resource.data.dateKey is string
+    && checkinId == request.auth.uid + '_'
+      + request.resource.data.dateKey;
+
+  allow update: if ownsDailyCheckinDoc(checkinId)
+    && userIdMatchesExisting()
+    && userIdMatchesCreate()
+    && request.resource.data.dateKey == resource.data.dateKey
+    && checkinId == request.auth.uid + '_'
+      + request.resource.data.dateKey;
+
+  allow delete: if ownsDailyCheckinDoc(checkinId)
+    && userIdMatchesExisting();
+}
 
     // Intervention Events
     match /intervention_events/{eventId} {

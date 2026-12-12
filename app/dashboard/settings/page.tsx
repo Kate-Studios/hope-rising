@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Loader2 } from 'lucide-react'
-
+import { DeleteTestAccount } from '@/components/delete-test-account'
 function InlineNotice({
     type,
     message,
@@ -144,6 +144,7 @@ export default function SettingsPage() {
                     <p className="text-sm text-slate-500 italic">Notification settings and theme preferences coming soon.</p>
                 </CardContent>
             </Card>
+<DeleteTestAccount />
         </div>
     )
 }

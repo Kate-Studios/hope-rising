@@ -2,20 +2,32 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup } from 'firebase/auth'
+import {
+    createUserWithEmailAndPassword,
+    sendPasswordResetEmail,
+    signInWithEmailAndPassword,
+    signInWithPopup,
+} from 'firebase/auth'
 import { FirebaseError } from 'firebase/app'
 import { auth, googleProvider } from '@/lib/firebase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card'
 import { Loader2 } from 'lucide-react'
 
 interface AuthFormProps {
     view: 'login' | 'signup'
 }
 
-function getAuthErrorMessage(code: string, view: 'login' | 'signup') {
+function getAuthErrorMessage(code: string, view: AuthFormProps['view']) {
     switch (code) {
         case 'auth/operation-not-allowed':
             return 'This sign-in method is currently unavailable.'
@@ -57,33 +69,68 @@ function getAuthErrorMessage(code: string, view: 'login' | 'signup') {
             return 'Something went wrong. Please try again.'
     }
 }
+
 export function AuthForm({ view }: AuthFormProps) {
     const router = useRouter()
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const [resetMessage, setResetMessage] = useState('')
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         setIsLoading(true)
         setError(null)
+        setResetMessage('')
 
         try {
             if (view === 'signup') {
                 await createUserWithEmailAndPassword(auth, email, password)
-                router.push('/dashboard')
             } else {
                 await signInWithEmailAndPassword(auth, email, password)
-                router.push('/dashboard')
             }
+
+            router.push('/dashboard')
         } catch (err: unknown) {
-            if (err instanceof FirebaseError) {
-                setError(getAuthErrorMessage(err.code, view))
-            } else if (err instanceof Error) {
-                setError('Something went wrong. Please try again.')
+            setError(
+                err instanceof FirebaseError
+                    ? getAuthErrorMessage(err.code, view)
+                    : 'Something went wrong. Please try again.'
+            )
+        } finally {
+            setIsLoading(false)
+        }
+    }
+
+    const handlePasswordReset = async () => {
+        const address = email.trim()
+        setError(null)
+        setResetMessage('')
+
+        if (!address) {
+            setError('Enter your email address first.')
+            return
+        }
+
+        const confirmation =
+            'If an account can be reset with that email, you’ll receive a password reset link.'
+
+        setIsLoading(true)
+
+        try {
+            await sendPasswordResetEmail(auth, address)
+            setResetMessage(confirmation)
+        } catch (err: unknown) {
+            if (
+                err instanceof FirebaseError &&
+                (err.code === 'auth/user-not-found' || err.code === 'auth/user-disabled')
+            ) {
+                setResetMessage(confirmation)
+            } else if (err instanceof FirebaseError && err.code === 'auth/invalid-email') {
+                setError('Enter a valid email address.')
             } else {
-                setError('An authentication error occurred')
+                setError('Could not request a password reset. Please try again later.')
             }
         } finally {
             setIsLoading(false)
@@ -93,24 +140,24 @@ export function AuthForm({ view }: AuthFormProps) {
     const handleGoogleLogin = async () => {
         setIsLoading(true)
         setError(null)
+        setResetMessage('')
+
         try {
             await signInWithPopup(auth, googleProvider)
             router.push('/dashboard')
         } catch (err: unknown) {
-            if (err instanceof FirebaseError) {
-                setError(getAuthErrorMessage(err.code, view))
-            } else if (err instanceof Error) {
-               setError('Something went wrong. Please try again.')
-            } else {
-                setError('An error occurred with Google Sign-In')
-            }
+            setError(
+                err instanceof FirebaseError
+                    ? getAuthErrorMessage(err.code, view)
+                    : 'Something went wrong. Please try again.'
+            )
         } finally {
             setIsLoading(false)
         }
     }
 
     return (
-        <div className={view === 'login' ? '' : ''}>
+        <div>
             <Card className="glass-card w-full max-w-md border-white/10 bg-slate-900/50 text-slate-100">
                 <CardHeader>
                     <CardTitle className="text-2xl font-bold bg-clip-text text-transparent bg-linear-to-r from-indigo-400 to-purple-400">
@@ -122,6 +169,7 @@ export function AuthForm({ view }: AuthFormProps) {
                             : 'Create an account to begin your recovery'}
                     </CardDescription>
                 </CardHeader>
+
                 <CardContent>
                     <div className="mb-4">
                         <Button
@@ -134,7 +182,7 @@ export function AuthForm({ view }: AuthFormProps) {
                             {isLoading ? (
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                             ) : (
-                                <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
+                                <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                                     <path
                                         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                                         fill="#4285F4"
@@ -174,23 +222,43 @@ export function AuthForm({ view }: AuthFormProps) {
                                 type="email"
                                 placeholder="you@example.com"
                                 value={email}
-                                onChange={(e) => setEmail(e.target.value)}
+                                onChange={e => setEmail(e.target.value)}
                                 required
                                 className="bg-slate-950/50 border-slate-800 focus:border-indigo-500"
                             />
                         </div>
+
                         <div className="space-y-2">
                             <Label htmlFor="password">Password</Label>
                             <Input
                                 id="password"
                                 type="password"
                                 value={password}
-                                onChange={(e) => setPassword(e.target.value)}
+                                onChange={e => setPassword(e.target.value)}
                                 required
                                 className="bg-slate-950/50 border-slate-800 focus:border-indigo-500"
                             />
                         </div>
-                        {error && <p className="text-sm text-red-500">{error}</p>}
+
+                        {view === 'login' && (
+                            <button
+                                type="button"
+                                onClick={handlePasswordReset}
+                                disabled={isLoading}
+                                className="text-sm text-indigo-400 hover:underline disabled:opacity-50"
+                            >
+                                Forgot password?
+                            </button>
+                        )}
+
+                        {error && (
+                            <p role="alert" className="text-sm text-red-500">{error}</p>
+                        )}
+
+                        {resetMessage && (
+                            <p role="status" className="text-sm text-slate-300">{resetMessage}</p>
+                        )}
+
                         <Button
                             type="submit"
                             className="w-full bg-linear-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500"
@@ -201,10 +269,14 @@ export function AuthForm({ view }: AuthFormProps) {
                         </Button>
                     </form>
                 </CardContent>
+
                 <CardFooter className="justify-center">
                     <p className="text-sm text-slate-400">
                         {view === 'login' ? "Don't have an account? " : "Already have an account? "}
-                        <a href={view === 'login' ? '/signup' : '/login'} className="text-indigo-400 hover:text-indigo-300 hover:underline">
+                        <a
+                            href={view === 'login' ? '/signup' : '/login'}
+                            className="text-indigo-400 hover:text-indigo-300 hover:underline"
+                        >
                             {view === 'login' ? 'Sign Up' : 'Log In'}
                         </a>
                     </p>

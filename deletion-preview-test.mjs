@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { initializeApp, deleteApp } from 'firebase/app'
@@ -92,6 +93,9 @@ try {
     assert.equal(unconfirmed.status, 400, 'Deletion should require confirmation')
     assert.equal((await ownJournal.get()).exists, true, 'Unconfirmed request removed data')
 // Simulate the state left by an interrupted Firestore cleanup.
+const job = db.collection('account_deletion_jobs').doc(user.uid)
+assert.equal((await job.get()).exists, false, 'Unconfirmed request queued deletion')
+await job.set({ status: 'pending' })
 await ownJournal.delete()
 await profile.delete()
 
@@ -108,7 +112,7 @@ assert.equal((await adminAuth.getUser(user.uid)).uid, user.uid)
     const result = await deletion.json()
     assert.equal(deletion.status, 200, `Deletion failed: ${JSON.stringify(result)}`)
     assert.equal(result.deleted, true)
-
+assert.equal((await job.get()).exists, false, 'Completed deletion left a pending job')
     for (const record of [profile, receipt, ownJournal, ownUrge, linkedPartner]) {
         assert.equal((await record.get()).exists, false, `Record remains: ${record.path}`)
     }
@@ -122,7 +126,30 @@ assert.equal((await adminAuth.getUser(user.uid)).uid, user.uid)
     assert.equal((await otherJournal.get()).exists, true, 'The other journal was removed')
     assert.equal((await adminAuth.getUser(otherUser.uid)).uid, otherUser.uid)
 
-    console.log('PASS: Confirmed deletion removed the test account and its records, and preserved the other account.')
+        const interruptedUser = await adminAuth.createUser({
+        email: `worker-${randomUUID()}@example.test`,
+        password: randomUUID(),
+    })
+
+    const interruptedJob = db.collection('account_deletion_jobs').doc(interruptedUser.uid)
+    const remainingJournal = db.collection('journal_entries').doc(randomUUID())
+
+    await interruptedJob.set({ status: 'pending' })
+    await remainingJournal.set({ userId: interruptedUser.uid })
+
+    // Simulate cleanup stopping after the sign-in account was removed.
+    await adminAuth.deleteUser(interruptedUser.uid)
+
+    execFileSync(process.execPath, ['account-deletion-worker.mjs'], {
+        stdio: 'inherit',
+        timeout: 60000,
+    })
+
+    assert.equal((await remainingJournal.get()).exists, false, 'Worker left a journal entry')
+    assert.equal((await interruptedJob.get()).exists, false, 'Worker left the job pending')
+    assert.equal((await otherJournal.get()).exists, true, 'Worker removed the other account’s journal')
+
+    console.log('PASS: Worker finished interrupted cleanup without another sign-in.')
 } finally {
     await Promise.all([deleteApp(app), deleteAdminApp(admin)])
 }

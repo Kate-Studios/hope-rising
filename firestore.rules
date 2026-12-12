@@ -427,13 +427,33 @@ match /urge_logs/{logId} {
     && validUrgeLog();
 }
     // Journal Entries
-    match /journal_entries/{entryId} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow read, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow update: if isSignedIn()
-        && resource.data.userId == request.auth.uid
-        && request.resource.data.userId == request.auth.uid;
-    }
+    function validJournalEntry() {
+  let data = request.resource.data;
+  let fields = ['userId', 'title', 'body', 'moodScore', 'tags', 'createdAt'];
+
+  return data.keys().hasAll(fields)
+    && data.keys().hasOnly(fields)
+    && data.title is string
+    && data.title.size() >= 1
+    && data.title.size() <= 200
+    && data.body is string
+    && data.body.size() >= 1
+    && data.body.size() <= 10000
+    && data.moodScore is int
+    && data.moodScore >= 1
+    && data.moodScore <= 5
+    && data.tags is list
+    && data.tags.size() <= 20
+    && data.createdAt is timestamp;
+}
+
+match /journal_entries/{entryId} {
+  allow create: if userIdMatchesCreate() && validJournalEntry();
+  allow read, delete: if userIdMatchesExisting();
+  allow update: if userIdMatchesExisting()
+    && request.resource.data.userId == request.auth.uid
+    && validJournalEntry();
+}
 
     // Daily Check-ins (legacy/active app flow)
     match /daily_checkins/{checkinId} {

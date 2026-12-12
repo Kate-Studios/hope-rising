@@ -570,6 +570,49 @@ await expectDenied('Update urge with invalid intensity', () =>
         urgeLevel: 999
     })
 );
+const validJournalInput = {
+    userId: userA.uid,
+    title: 'Test reflection',
+    body: 'This is a test journal entry.',
+    moodScore: 3,
+    tags: ['reflection'],
+    createdAt: Timestamp.now()
+};
+
+const invalidJournalInputs = [
+    ['Empty journal title', { title: '' }],
+    ['Oversized journal title', { title: 'x'.repeat(201) }],
+    ['Empty journal body', { body: '' }],
+    ['Oversized journal body', { body: 'x'.repeat(10001) }],
+    ['Journal mood below range', { moodScore: 0 }],
+    ['Journal mood above range', { moodScore: 6 }],
+    ['Fractional journal mood', { moodScore: 3.5 }],
+    ['Journal tags must be a list', { tags: 'reflection' }],
+    ['Too many journal tags', { tags: Array(21).fill('test') }],
+    ['Invalid journal timestamp', { createdAt: 'today' }],
+    ['Unknown journal field', { unexpectedField: true }]
+];
+
+for (const [name, changes] of invalidJournalInputs) {
+    await expectDenied(name, () =>
+        setDoc(doc(a.db, 'journal_entries', randomUUID()), {
+            ...validJournalInput,
+            ...changes
+        })
+    );
+}
+
+const journalValidationRef = doc(a.db, 'journal_entries', randomUUID());
+
+await setDoc(journalValidationRef, validJournalInput);
+console.log('PASS: Valid journal input');
+
+await updateDoc(journalValidationRef, { title: 'Updated reflection' });
+console.log('PASS: Valid journal update');
+
+await expectDenied('Invalid journal update', () =>
+    updateDoc(journalValidationRef, { moodScore: 99 })
+);
 process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
 
     const adminApp = initializeAdminApp({
@@ -962,7 +1005,7 @@ const metric = await getDoc(
         })
     );
 
-    console.log('\nALL 111 SECURITY TESTS PASSED');} catch (error) {
+    console.log('\nALL 125 SECURITY TESTS PASSED');} catch (error) {
     console.error('SECURITY TEST FAILED:', error);
     process.exitCode = 1;
 } finally {

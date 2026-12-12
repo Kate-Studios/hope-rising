@@ -5,7 +5,13 @@ import { useRouter } from 'next/navigation'
 import { addJournalEntry } from '@/lib/firebase/firestore'
 import { useAuth } from '@/components/providers/auth-provider'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    CardDescription,
+} from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -18,40 +24,51 @@ export function JournalForm() {
 
     const [title, setTitle] = useState('')
     const [body, setBody] = useState('')
-    const [mood, setMood] = useState([3]) // 1-5 scale
-    const [tags, setTags] = useState('') // Comma separated for now
-
+    const [mood, setMood] = useState([3])
+    const [tags, setTags] = useState('')
     const [isLoading, setIsLoading] = useState(false)
     const [isSuccess, setIsSuccess] = useState(false)
+    const [saveError, setSaveError] = useState('')
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         if (!user) return
 
+        setSaveError('')
+
+        const entryTags = tags
+            .split(',')
+            .map(tag => tag.trim())
+            .filter(tag => tag.length > 0)
+
+        if (entryTags.length > 20) {
+            setSaveError('Use 20 tags or fewer.')
+            return
+        }
+
         setIsLoading(true)
+
         try {
             await addJournalEntry({
                 userId: user.uid,
                 title,
                 body,
                 moodScore: mood[0],
-                tags: tags.split(',').map(t => t.trim()).filter(t => t.length > 0)
+                tags: entryTags,
             })
 
             setIsSuccess(true)
 
-            // Allow user to write another entry or view list. 
-            // For now, let's reset form after a delay to indicate success visually.
             setTimeout(() => {
                 setIsSuccess(false)
                 setTitle('')
                 setBody('')
                 setMood([3])
                 setTags('')
-                router.refresh() // Refresh page to show new entry in list
+                router.refresh()
             }, 2000)
-
         } catch (error) {
+            setSaveError('Your journal entry could not be saved. Please try again.')
             console.error('Error adding journal entry:', error)
         } finally {
             setIsLoading(false)
@@ -62,7 +79,7 @@ export function JournalForm() {
         return (
             <Card className="glass-card bg-slate-900/40 border-slate-800 flex flex-col items-center justify-center min-h-[400px]">
                 <div className="text-center space-y-4 animate-in fade-in zoom-in duration-300">
-                    <div className="h-16 w-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto">
+                    <div className="h-16 w-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
                         <CheckCircle2 className="h-8 w-8 text-green-500" />
                     </div>
                     <h3 className="text-2xl font-bold text-white">Entry Saved</h3>
@@ -76,16 +93,26 @@ export function JournalForm() {
         <Card className="glass-card bg-slate-900/40 border-slate-800">
             <CardHeader>
                 <CardTitle className="text-white">New Entry</CardTitle>
-                <CardDescription className="text-slate-400">Write down your thoughts, victories, or struggles.</CardDescription>
+                <CardDescription className="text-slate-400">
+                    Write down your thoughts, victories, or struggles.
+                </CardDescription>
             </CardHeader>
+
             <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-6">
+                    {saveError && (
+                        <p role="alert" className="text-sm text-red-300">
+                            {saveError}
+                        </p>
+                    )}
+
                     <div className="space-y-2">
                         <Label htmlFor="title" className="text-slate-200">Title</Label>
                         <Input
                             id="title"
+                            maxLength={200}
                             value={title}
-                            onChange={(e) => setTitle(e.target.value)}
+                            onChange={e => setTitle(e.target.value)}
                             placeholder="e.g. Morning Reflection"
                             className="bg-slate-900/50 border-slate-700 text-white"
                             required
@@ -115,8 +142,9 @@ export function JournalForm() {
                         <Label htmlFor="body" className="text-slate-200">Entry</Label>
                         <Textarea
                             id="body"
+                            maxLength={10000}
                             value={body}
-                            onChange={(e) => setBody(e.target.value)}
+                            onChange={e => setBody(e.target.value)}
                             placeholder="What's on your mind?"
                             className="bg-slate-900/50 border-slate-700 text-white min-h-[150px]"
                             required
@@ -124,11 +152,13 @@ export function JournalForm() {
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="tags" className="text-slate-200">Tags (comma separated)</Label>
+                        <Label htmlFor="tags" className="text-slate-200">
+                            Tags (comma separated)
+                        </Label>
                         <Input
                             id="tags"
                             value={tags}
-                            onChange={(e) => setTags(e.target.value)}
+                            onChange={e => setTags(e.target.value)}
                             placeholder="e.g. gratitude, anxiety, win"
                             className="bg-slate-900/50 border-slate-700 text-white"
                         />

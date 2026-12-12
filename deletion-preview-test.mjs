@@ -91,6 +91,14 @@ try {
     })
     assert.equal(unconfirmed.status, 400, 'Deletion should require confirmation')
     assert.equal((await ownJournal.get()).exists, true, 'Unconfirmed request removed data')
+// Simulate the state left by an interrupted Firestore cleanup.
+await ownJournal.delete()
+await profile.delete()
+
+assert.equal((await profile.get()).exists, false)
+assert.equal((await receipt.get()).exists, true)
+assert.equal((await ownUrge.get()).exists, true)
+assert.equal((await adminAuth.getUser(user.uid)).uid, user.uid)
 
     const deletion = await fetch(url, {
         method: 'DELETE',

@@ -76,7 +76,7 @@ export default function JournalPage() {
                                     <CardContent>
                                         <p className="text-slate-300 text-sm line-clamp-3 mb-3">{entry.body}</p>
                                         <div className="flex gap-2 flex-wrap">
-                                            {entry.tags.map(tag => (
+                                            {Array.from(new Set(entry.tags)).map(tag => (
                                                 <span key={tag} className="text-[10px] uppercase tracking-wider px-2 py-1 bg-slate-800 rounded text-slate-400">
                                                     #{tag}
                                                 </span>

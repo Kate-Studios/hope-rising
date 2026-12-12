@@ -126,6 +126,8 @@ export async function DELETE(request: Request) {
     try {
         const db = getFirestore(app)
         const uid = session.uid
+const job = db.collection('account_deletion_jobs').doc(uid)
+await job.set({ status: 'pending' }, { merge: true })
         const matches = await Promise.all(
             ownershipFields.map(([collection, field]) =>
                 db.collection(collection).where(field, '==', uid).get()
@@ -144,7 +146,7 @@ export async function DELETE(request: Request) {
 
         await db.recursiveDelete(db.collection('users').doc(uid))
         await adminAuth.deleteUser(uid)
-
+await job.delete()
         return Response.json({ deleted: true })
     } catch {
         return Response.json(

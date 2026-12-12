@@ -519,6 +519,57 @@ await expectDenied('New account starts with fake rank', () =>
         rankLevel: 'Master'
     })
 );
+const validUrgeInput = {
+    userId: userA.uid,
+    urgeLevel: 5,
+    triggerType: 'Stress',
+    actedOut: false,
+    timeOfDay: 'morning',
+    createdAt: Timestamp.now()
+};
+
+const invalidUrgeInputs = [
+    ['Intensity below minimum', { urgeLevel: 0 }],
+    ['Intensity above maximum', { urgeLevel: 11 }],
+    ['Fractional intensity', { urgeLevel: 5.5 }],
+    ['Invalid intensity type', { urgeLevel: '5' }],
+    ['Empty trigger', { triggerType: '' }],
+    ['Oversized trigger', { triggerType: 'x'.repeat(201) }],
+    ['Invalid relapse type', { actedOut: 'yes' }],
+    ['Invalid timestamp', { createdAt: 'yesterday' }],
+    ['Invalid time of day', { timeOfDay: 'invalid' }],
+    ['Invalid hour', { hourOfDay: 24 }],
+    ['Invalid weekday', { dayOfWeek: 7 }],
+    ['Oversized notes', { notes: 'x'.repeat(5001) }],
+    ['Invalid duration', { durationMinutes: -1 }],
+    ['Invalid emotional state', { emotionalState: 123 }],
+    ['Unknown urge field', { unexpectedField: true }]
+];
+
+for (const [name, changes] of invalidUrgeInputs) {
+    await expectDenied(name, () =>
+        setDoc(doc(a.db, 'urge_logs', randomUUID()), {
+            ...validUrgeInput,
+            ...changes
+        })
+    );
+}
+
+const validationUrgeRef = doc(
+    a.db,
+    'urge_logs',
+    randomUUID()
+);
+
+await setDoc(validationUrgeRef, validUrgeInput);
+
+console.log('PASS: Valid urge log input');
+
+await expectDenied('Update urge with invalid intensity', () =>
+    updateDoc(validationUrgeRef, {
+        urgeLevel: 999
+    })
+);
 process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
 
     const adminApp = initializeAdminApp({
@@ -911,7 +962,7 @@ const metric = await getDoc(
         })
     );
 
-    console.log('\nALL 94 SECURITY TESTS PASSED');} catch (error) {
+    console.log('\nALL 111 SECURITY TESTS PASSED');} catch (error) {
     console.error('SECURITY TEST FAILED:', error);
     process.exitCode = 1;
 } finally {

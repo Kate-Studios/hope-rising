@@ -345,14 +345,87 @@ match /users/{userId}/reward_receipts/{receiptId} {
     // Urge Logs:
     // Users can only create logs where the 'userId' field matches their UID.
     // Users can only read logs where the 'userId' field matches their UID.
-    match /urge_logs/{logId} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow read, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow update: if isSignedIn()
-        && resource.data.userId == request.auth.uid
-        && request.resource.data.userId == request.auth.uid;
-    }
+   function validUrgeLog() {
+  let data = request.resource.data;
 
+  return data.keys().hasAll([
+    'userId',
+    'urgeLevel',
+    'triggerType',
+    'actedOut',
+    'createdAt',
+    'timeOfDay'
+  ])
+  && data.keys().hasOnly([
+    'userId',
+    'urgeLevel',
+    'triggerType',
+    'actedOut',
+    'createdAt',
+    'timeOfDay',
+    'notes',
+    'hourOfDay',
+    'dayOfWeek',
+    'durationMinutes',
+    'emotionalState'
+  ])
+  && data.urgeLevel is int
+  && data.urgeLevel >= 1
+  && data.urgeLevel <= 10
+  && data.triggerType is string
+  && data.triggerType.size() > 0
+  && data.triggerType.size() <= 200
+  && data.actedOut is bool
+  && data.createdAt is timestamp
+  && data.timeOfDay in [
+    'morning', 'afternoon', 'evening', 'night'
+  ]
+  && (
+    !('notes' in data)
+    || (data.notes is string && data.notes.size() <= 5000)
+  )
+  && (
+    !('hourOfDay' in data)
+    || (
+      data.hourOfDay is int
+      && data.hourOfDay >= 0
+      && data.hourOfDay <= 23
+    )
+  )
+  && (
+    !('dayOfWeek' in data)
+    || (
+      data.dayOfWeek is int
+      && data.dayOfWeek >= 0
+      && data.dayOfWeek <= 6
+    )
+  )
+  && (
+    !('durationMinutes' in data)
+    || (
+      data.durationMinutes is int
+      && data.durationMinutes >= 0
+      && data.durationMinutes <= 1440
+    )
+  )
+  && (
+    !('emotionalState' in data)
+    || (
+      data.emotionalState is string
+      && data.emotionalState.size() <= 100
+    )
+  );
+} 
+match /urge_logs/{logId} {
+  allow create: if userIdMatchesCreate()
+    && validUrgeLog();
+
+  allow read, delete: if userIdMatchesExisting();
+
+  allow update: if userIdMatchesExisting()
+    && request.resource.data.userId == request.auth.uid
+    && validUrgeLog();
+}
     // Journal Entries
     match /journal_entries/{entryId} {
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;

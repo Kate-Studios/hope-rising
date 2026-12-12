@@ -427,6 +427,25 @@ match /urge_logs/{logId} {
     && validUrgeLog();
 }
     // Journal Entries
+function validJournalTagAt(tags, index) {
+  return index >= tags.size()
+    || (tags[index] is string && tags[index].size() > 0);
+}
+
+function validJournalTags(tags) {
+  return tags is list
+    && tags.size() <= 20
+    && validJournalTagAt(tags, 0) && validJournalTagAt(tags, 1)
+    && validJournalTagAt(tags, 2) && validJournalTagAt(tags, 3)
+    && validJournalTagAt(tags, 4) && validJournalTagAt(tags, 5)
+    && validJournalTagAt(tags, 6) && validJournalTagAt(tags, 7)
+    && validJournalTagAt(tags, 8) && validJournalTagAt(tags, 9)
+    && validJournalTagAt(tags, 10) && validJournalTagAt(tags, 11)
+    && validJournalTagAt(tags, 12) && validJournalTagAt(tags, 13)
+    && validJournalTagAt(tags, 14) && validJournalTagAt(tags, 15)
+    && validJournalTagAt(tags, 16) && validJournalTagAt(tags, 17)
+    && validJournalTagAt(tags, 18) && validJournalTagAt(tags, 19);
+}
     function validJournalEntry() {
   let data = request.resource.data;
   let fields = ['userId', 'title', 'body', 'moodScore', 'tags', 'createdAt'];
@@ -442,8 +461,7 @@ match /urge_logs/{logId} {
     && data.moodScore is int
     && data.moodScore >= 1
     && data.moodScore <= 5
-    && data.tags is list
-    && data.tags.size() <= 20
+    && validJournalTags(data.tags)
     && data.createdAt is timestamp;
 }
 

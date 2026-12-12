@@ -589,6 +589,8 @@ const invalidJournalInputs = [
     ['Fractional journal mood', { moodScore: 3.5 }],
     ['Journal tags must be a list', { tags: 'reflection' }],
     ['Too many journal tags', { tags: Array(21).fill('test') }],
+['Empty journal tag', { tags: [''] }],
+['Non-string twentieth journal tag', { tags: [...Array(19).fill('test'), 123] }],
     ['Invalid journal timestamp', { createdAt: 'today' }],
     ['Unknown journal field', { unexpectedField: true }]
 ];
@@ -1005,7 +1007,7 @@ const metric = await getDoc(
         })
     );
 
-    console.log('\nALL 125 SECURITY TESTS PASSED');} catch (error) {
+    console.log('\nALL 127 SECURITY TESTS PASSED');} catch (error) {
     console.error('SECURITY TEST FAILED:', error);
     process.exitCode = 1;
 } finally {

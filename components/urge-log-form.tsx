@@ -202,6 +202,7 @@ export function UrgeLogForm() {
                         <Label htmlFor="trigger" className="text-slate-200">What triggered it?</Label>
                         <Input
                             id="trigger"
+maxLength={200}
                             value={triggerType}
                             onChange={(e) => setTriggerType(e.target.value)}
                             placeholder="e.g. Stress at work, saw an ad, boredom..."
@@ -244,6 +245,7 @@ export function UrgeLogForm() {
                         <Label htmlFor="note" className="text-slate-200">Notes (Optional)</Label>
                         <Textarea
                             id="note"
+maxLength={5000}
                             value={notes}
                             onChange={(e) => setNotes(e.target.value)}
                             placeholder="How did you feel? What did you do to cope?"

@@ -31,6 +31,8 @@ export interface UserProfile {
     starter7CurrentDay: number; // 1-7
     transformationCurrentDay?: number; // 1-30
     points: number;
+lastRewardEventId?: string;
+lastRewardEventType?: 'urge' | 'journal';
     rankLevel: string; // 'Novice', 'Apprentice', etc.
 
     // Settings

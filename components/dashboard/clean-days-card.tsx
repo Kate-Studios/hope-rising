@@ -1,90 +1,99 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Card } from '@/components/ui/card'
-import { collection, query, where, getDocs, Timestamp } from 'firebase/firestore'
-import { db } from '@/lib/firebase/client'
-import { useAuth } from '@/components/providers/auth-provider'
-import { UrgeLog } from '@/types/firestore'
+import { collection, getDocs, query, Timestamp, where } from 'firebase/firestore'
 import { Calendar } from 'lucide-react'
+import { useAuth } from '@/components/providers/auth-provider'
+import { Card } from '@/components/ui/card'
+import { db } from '@/lib/firebase/client'
+import { getUserProfile } from '@/lib/firebase/firestore'
+import type { UrgeLog } from '@/types/firestore'
+
+function calendarDay(date: Date) {
+    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
+}
+
+type TrackingProgress = {
+    userId: string
+    totalDays: number | null
+    daysWithoutLoggedRelapse: number
+    error?: boolean
+}
 
 export function CleanDaysCard() {
     const { user } = useAuth()
-    const [cleanDays, setCleanDays] = useState(0)
-    const [totalDays, setTotalDays] = useState(0)
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState(false)
+    const userId = user?.uid
+    const [progress, setProgress] = useState<TrackingProgress | null>(null)
 
     useEffect(() => {
-        if (!user) return
+        if (!userId) return
 
-        const userId = user.uid
+        const uid = userId
         let cancelled = false
 
-        async function calculateCleanDays() {
-            setLoading(true)
-            setError(false)
-
+        async function loadProgress() {
             try {
+                const profile = await getUserProfile(uid)
+                if (cancelled) return
+
+                const startedAt = profile?.createdAt?.toDate()
+                if (!startedAt || !Number.isFinite(startedAt.getTime())) {
+                    setProgress({ userId: uid, totalDays: null, daysWithoutLoggedRelapse: 0 })
+                    return
+                }
+
                 const now = new Date()
-                const startOfMonth = new Date(
-                    now.getFullYear(),
-                    now.getMonth(),
-                    1
-                )
+                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+                const totalDays = Math.max(0, calendarDay(today) - calendarDay(startedAt))
 
-                const daysElapsed = now.getDate()
+                if (totalDays === 0) {
+                    setProgress({ userId: uid, totalDays: 0, daysWithoutLoggedRelapse: 0 })
+                    return
+                }
 
-                const urgesRef = collection(db, 'urge_logs')
-
-                const q = query(
-                    urgesRef,
-                    where('userId', '==', userId),
-                    where('createdAt', '>=', Timestamp.fromDate(startOfMonth)),
-                    where('createdAt', '<=', Timestamp.fromDate(now)),
+                const relapseQuery = query(
+                    collection(db, 'urge_logs'),
+                    where('userId', '==', uid),
+                    where('createdAt', '>=', Timestamp.fromDate(startedAt)),
+                    where('createdAt', '<', Timestamp.fromDate(today)),
                     where('actedOut', '==', true)
                 )
-
-                const snapshot = await getDocs(q)
-
-                const relapses = snapshot.docs.map(
-                    doc => doc.data() as UrgeLog
-                )
+                const snapshot = await getDocs(relapseQuery)
+                if (cancelled) return
 
                 const relapseDays = new Set(
-                    relapses.map(
-                        log => log.createdAt.toDate().toDateString()
-                    )
+                    snapshot.docs.map(record => {
+                        const log = record.data() as UrgeLog
+                        return calendarDay(log.createdAt.toDate())
+                    })
                 )
 
-                if (!cancelled) {
-                    setTotalDays(daysElapsed)
-                    setCleanDays(
-                        Math.max(0, daysElapsed - relapseDays.size)
-                    )
-                }
-
+                setProgress({
+                    userId: uid,
+                    totalDays,
+                    daysWithoutLoggedRelapse: Math.max(0, totalDays - relapseDays.size),
+                })
             } catch (error) {
-                console.error('Error calculating clean days:', error)
+                if (cancelled) return
 
-                if (!cancelled) {
-                    setError(true)
-                }
-            } finally {
-                if (!cancelled) {
-                    setLoading(false)
-                }
+                console.error('Error loading tracking progress:', error)
+                setProgress({
+                    userId: uid,
+                    totalDays: null,
+                    daysWithoutLoggedRelapse: 0,
+                    error: true,
+                })
             }
         }
 
-        calculateCleanDays()
+        void loadProgress()
 
         return () => {
             cancelled = true
         }
-    }, [user])
+    }, [userId])
 
-    if (loading) {
+    if (!progress || progress.userId !== userId) {
         return (
             <Card className="h-full p-6 bg-slate-900/40 backdrop-blur-xl border-white/5 animate-pulse">
                 <div className="h-4 w-24 bg-slate-800 rounded mb-4" />
@@ -93,45 +102,30 @@ export function CleanDaysCard() {
         )
     }
 
-    const percentage = totalDays > 0
-        ? Math.round((cleanDays / totalDays) * 100)
-        : 0
+    const { totalDays, daysWithoutLoggedRelapse, error } = progress
 
     return (
         <Card className="h-full p-6 bg-slate-900/40 backdrop-blur-xl border border-white/10 flex flex-col justify-between">
-
             <div className="flex items-center justify-between mb-2">
-                <h3 className="font-semibold text-slate-200">
-                    Clean Days
-                </h3>
-                <Calendar className="h-5 w-5 text-indigo-400" />
+                <h3 className="font-semibold text-slate-200">Tracking Progress</h3>
+                <Calendar className="h-5 w-5 text-indigo-400" aria-hidden="true" />
             </div>
 
             {error ? (
-                <p className="text-sm text-slate-400">
-                    Unable to load clean days.
-                </p>
+                <p className="text-sm text-slate-400">Unable to load tracking progress.</p>
+            ) : totalDays === null ? (
+                <p className="text-sm text-slate-400">Tracking begins after account setup.</p>
+            ) : totalDays === 0 ? (
+                <p className="text-sm text-slate-400">Tracking started today.</p>
             ) : (
                 <div>
-                    <div className="flex items-baseline gap-2 mb-4">
+                    <div className="flex items-baseline gap-2 mb-2">
                         <span className="text-3xl font-bold text-white">
-                            {cleanDays}
+                            {daysWithoutLoggedRelapse}
                         </span>
-                        <span className="text-sm text-slate-500">
-                            / {totalDays}
-                        </span>
+                        <span className="text-sm text-slate-400">of {totalDays} days</span>
                     </div>
-
-                    <div className="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
-                        <div
-                            className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-1000"
-                            style={{ width: `${percentage}%` }}
-                        />
-                    </div>
-
-                    <p className="text-xs text-slate-400 mt-2 text-right">
-                        {percentage}% without logged relapse
-                    </p>
+                    <p className="text-xs text-slate-400">Days without a logged relapse</p>
                 </div>
             )}
         </Card>

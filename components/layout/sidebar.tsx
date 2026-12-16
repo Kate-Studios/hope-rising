@@ -54,7 +54,13 @@ const sidebarItems = [
     },
 ]
 
-export function Sidebar({ className }: { className?: string }) {
+export function Sidebar({
+    className,
+    onNavigate,
+}: {
+    className?: string
+    onNavigate?: () => void
+}) {
     const pathname = usePathname()
     const { signOut } = useAuth()
 
@@ -72,6 +78,7 @@ export function Sidebar({ className }: { className?: string }) {
                         <Link
                             key={item.href}
                             href={item.href}
+                            onClick={onNavigate}
                             className={cn(
                                 "flex items-center rounded-lg px-2 py-2 text-sm font-medium transition-colors",
                                 pathname === item.href

@@ -32,7 +32,7 @@ export function MobileSidebar() {
                     Ideally Sidebar accepts className to override `h-screen` and `border-r`.
                 */}
                 <div className="h-full">
-                    <Sidebar />
+                    <Sidebar onNavigate={() => setOpen(false)} />
                 </div>
             </SheetContent>
         </Sheet>

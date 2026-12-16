@@ -54,7 +54,7 @@ export function FinalCTA() {
 
                         {/* Subheadline - Better Contrast */}
                         <p className="text-xl md:text-2xl text-slate-300 mb-14 max-w-3xl mx-auto leading-relaxed font-light balanced drop-shadow-md">
-                            Recovery is possible. Join thousands of men reclaiming their clarity, strength, and purpose today.
+                            Recovery is possible. Start with a free 7-day reset and build healthier routines at your own pace.
                         </p>
 
                         {/* --- Floating Action Dock --- */}
@@ -101,19 +101,9 @@ export function FinalCTA() {
 
                         {/* Trust Indicator - Enhanced */}
                         <div className="mt-12 flex flex-col md:flex-row items-center gap-4 animate-in fade-in slide-in-from-bottom-4 duration-1000 delay-300">
-                            <div className="flex -space-x-3">
-                                {[1, 2, 3, 4, 5].map((i) => (
-                                    <div key={i} className="h-8 w-8 rounded-full border-[3px] border-[#0f172a] bg-slate-800 overflow-hidden relative shadow-lg">
-                                        <div className={`absolute inset-0 bg-gradient-to-br ${i % 2 === 0 ? 'from-purple-500 to-indigo-500' : 'from-blue-500 to-teal-500'}`} />
-                                        <div className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white opacity-50">
-                                            {String.fromCharCode(64 + i)}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
                             <div className="text-sm font-medium">
-                                <span className="block text-white">Join 10,000+ members</span>
-                                <span className="block text-xs text-indigo-400">4.9/5 Average Rating <span className="text-slate-600 mx-1">•</span> Free Forever Plan</span>
+                                <span className="block text-white">7-day guided reset</span>
+                                <span className="block text-xs text-indigo-400">Free Forever Plan</span>
                             </div>
                         </div>
 

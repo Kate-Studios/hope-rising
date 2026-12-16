@@ -11,8 +11,8 @@ import {
 
 const faqs = [
     {
-        q: "Is this completely anonymous?",
-        a: "Yes. Your data is encrypted and private. We don't share your information with anyone.",
+        q: "Do I need an account?",
+        a: "Yes. Sign in to save your journal entries, urge logs, and recovery progress to your account.",
     },
     {
         q: "How does the 7-day reset work?",
@@ -28,7 +28,7 @@ const faqs = [
     },
     {
         q: "What methods do you use?",
-        a: "We combine neuroscience education, habit replacement therapy, and cognitive behavioral tools.",
+        a: "HopeRising offers a guided program, daily check-ins, and tools for noticing triggers and building healthier routines.",
     },
     {
         q: "Do I have to give up porn forever?",

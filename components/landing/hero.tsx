@@ -105,7 +105,7 @@ export function Hero() {
 
                         {/* Subtext */}
                         <p className="text-lg md:text-xl text-slate-400 max-w-lg leading-relaxed font-light">
-                            The first science-based recovery system designed for men who are ready to stop fighting alone. Private, calm, and effective.
+                            HopeRising is a self-guided recovery companion. Check in daily, recognize triggers, work through urges, and reflect in your journal at your own pace.
                         </p>
 
                         {/* CTA Buttons */}
@@ -142,30 +142,7 @@ export function Hero() {
                             </Link>
                         </div>
 
-                        {/* Social Proof */}
-                        <div className="flex items-center gap-6 pt-6 border-t border-white/5">
-                            <div className="flex -space-x-4">
-                                {[1, 2, 3, 4].map(i => (
-                                    <div key={i} className={`h-12 w-12 rounded-full border-4 border-[#0a0a0a] bg-slate-800 flex items-center justify-center overflow-hidden relative shadow-lg`}>
-                                        {/* Placeholder Avatars with Gradients */}
-                                        <div className={`absolute inset-0 bg-gradient-to-br ${i === 1 ? 'from-blue-400 to-indigo-600' :
-                                            i === 2 ? 'from-purple-400 to-pink-600' :
-                                                i === 3 ? 'from-teal-400 to-green-600' :
-                                                    'from-orange-400 to-red-600'
-                                            }`} />
-                                        <span className="text-[10px] font-bold text-white/50 relative z-10">{String.fromCharCode(64 + i)}</span>
-                                    </div>
-                                ))}
-                            </div>
-                            <div>
-                                <div className="flex items-center gap-1 mb-1">
-                                    {[1, 2, 3, 4, 5].map(i => <motion.div key={i} initial={isMobile ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.5 + (i * 0.05) }} className="h-4 w-4 text-yellow-500 fill-current"><svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" /></svg></motion.div>)}
-                                </div>
-                                <div className="text-sm text-slate-400">
-                                    <span className="text-white font-bold">10,000+ Members</span> reclaiming focus.
-                                </div>
-                            </div>
-                        </div>
+                        <p className="border-t border-white/5 pt-6 text-sm text-slate-400">Daily check-ins, urge tracking, and a personal journal.</p>
                     </motion.div>
 
                     {/* --- RIGHT CONTENT (HQ DASHBOARD IMAGE) --- */}

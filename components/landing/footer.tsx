@@ -33,7 +33,7 @@ export function Footer() {
                         </div>
                         <p className="text-slate-400 text-sm max-w-xs leading-relaxed font-light">
                             <span className="font-semibold text-slate-300 block mb-2">Recovery. Clarity. Strength.</span>
-                            Private, science-based recovery system built for focus-driven men.
+                            A self-guided recovery companion for building healthier habits.
                         </p>
                         <div className="flex space-x-4">
                             <Link href="https://twitter.com/hoperising" target="_blank" rel="noopener noreferrer" className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors border border-white/5">
@@ -90,8 +90,8 @@ export function Footer() {
                                 <Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
                             </li>
                             <li className="pt-4 text-xs text-slate-600">
-                                Your journey is private and secure. <br />
-                                All data is encrypted.
+                                Work through recovery at your own pace. <br />
+                                Use daily tools to reflect and track your progress.
                             </li>
                         </ul>
                     </motion.div>
@@ -107,7 +107,7 @@ export function Footer() {
                 >
                     <div className="flex items-center justify-center gap-2 text-slate-500 text-xs font-medium">
                         <Lock className="h-4 w-4 text-slate-600" />
-                        <span>256-bit Encryption</span>
+                        <span>Daily Check-ins</span>
                     </div>
                     <div className="flex items-center justify-center gap-2 text-slate-500 text-xs font-medium">
                         <CreditCard className="h-4 w-4 text-slate-600" />
@@ -115,7 +115,7 @@ export function Footer() {
                     </div>
                     <div className="flex items-center justify-center gap-2 text-slate-500 text-xs font-medium">
                         <UserX className="h-4 w-4 text-slate-600" />
-                        <span>Anonymous Usage</span>
+                        <span>Personal Journal</span>
                     </div>
                     <div className="flex items-center justify-center gap-2 text-slate-500 text-xs font-medium">
                         <FileCheck className="h-4 w-4 text-slate-600" />

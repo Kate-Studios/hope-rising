@@ -70,7 +70,7 @@ export function DemoVideo() {
 
                     {/* Micro-copy below thumbnail */}
                     <p className="mt-6 text-sm text-slate-500 font-medium uppercase tracking-widest opacity-70">
-                        Private. Anonymous. Science-Based.
+                        Check in. Track urges. Reflect on progress.
                     </p>
 
                 </motion.div>

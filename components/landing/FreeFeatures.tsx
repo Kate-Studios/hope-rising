@@ -23,7 +23,7 @@ const features = [
     },
     {
         title: "7-Day Reset Program",
-        desc: "A science-backed crash course to break the cycle.",
+        desc: "Seven days of guided exercises to help you get started.",
         icon: Shield,
         color: "text-purple-400",
         bg: "bg-purple-500/10",
@@ -46,8 +46,8 @@ const features = [
         border: "border-teal-500/20"
     },
     {
-        title: "Secure & Private",
-        desc: "Your data is encrypted and never shared. 100% anonymous.",
+        title: "Personal Journal",
+        desc: "Write about your triggers, setbacks, and progress at your own pace.",
         icon: Lock,
         color: "text-rose-400",
         bg: "bg-rose-500/10",

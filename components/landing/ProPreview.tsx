@@ -46,9 +46,9 @@ export function ProPreview() {
 
                                     <ul className="space-y-4">
                                         {[
-                                            { title: "30-Day Transformation Program", desc: "Step-by-step daily content to rewire your brain." },
+                                            { title: "30-Day Transformation Program", desc: "Daily lessons and exercises to help you practice healthier responses." },
                                             { title: "Advanced Trigger Analytics", desc: "Visualize when and why you are most vulnerable." },
-                                            { title: "Habit Replacement System", desc: "Tools to build healthy dopamine sources." },
+                                            { title: "Habit Replacement System", desc: "Tools to plan healthier alternatives when urges come up." },
                                             { title: "Priority Support", desc: "Get help when you need it most." }
                                         ].map((feature, i) => (
                                             <li key={i} className="flex items-start">

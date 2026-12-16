@@ -9,7 +9,7 @@ const milestones = [
     {
         day: "Day 1",
         title: "The Decision",
-        desc: "You make the commitment. Setting up your environment and tracking your first clean hours.",
+        desc: "Choose a goal, set up your environment, and start tracking your habits.",
         icon: Flag,
         color: "text-blue-400",
         bg: "bg-blue-500/10",
@@ -17,8 +17,8 @@ const milestones = [
     },
     {
         day: "Day 7",
-        title: "Detox Phase",
-        desc: "The hardest part. Physical urges peak and subside. Brain fog begins to lift as dopamine adjusts.",
+        title: "Notice Your Triggers",
+        desc: "Notice when urges come up and record what was happening around you.",
         icon: Mountain,
         color: "text-purple-400",
         bg: "bg-purple-500/10",
@@ -26,8 +26,8 @@ const milestones = [
     },
     {
         day: "Day 30",
-        title: "New Baseline",
-        desc: "Rewiring is active. Energy levels stabilize. You start finding joy in everyday activities again.",
+        title: "Practice New Responses",
+        desc: "Try a healthier response to an urge and reflect on what helped.",
         icon: CheckCircle2,
         color: "text-teal-400",
         bg: "bg-teal-500/10",
@@ -35,8 +35,8 @@ const milestones = [
     },
     {
         day: "Day 90",
-        title: "Lifestyle Shift",
-        desc: "Freedom. It's no longer a struggle, it's just who you are. Your new identity is solidified.",
+        title: "Keep Building",
+        desc: "Review your progress and decide which routines to keep practicing.",
         icon: Star,
         color: "text-yellow-400",
         bg: "bg-yellow-500/10",

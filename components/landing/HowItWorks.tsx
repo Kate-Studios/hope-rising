@@ -17,7 +17,7 @@ const steps = [
     {
         step: "02",
         title: "Replace Habits",
-        desc: "When a trigger strikes, use our toolkit to choose a healthy dopamine alternative instantly.",
+        desc: "When an urge hits, choose a healthier activity or try a guided urge-response tool.",
         icon: Zap,
         color: "text-purple-400",
         bg: "bg-purple-500/10",
@@ -25,8 +25,8 @@ const steps = [
     },
     {
         step: "03",
-        title: "Rewire Your Brain",
-        desc: "As streaks grow, your baseline dopamine resets, restoring natural focus, joy, and confidence.",
+        title: "Build Healthier Routines",
+        desc: "Review your patterns and keep practicing the strategies that help you.",
         icon: ShieldCheck,
         color: "text-teal-400",
         bg: "bg-teal-500/10",

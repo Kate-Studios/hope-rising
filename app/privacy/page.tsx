@@ -18,51 +18,42 @@ export default function PrivacyPage() {
             {/* Content */}
             <main className="container mx-auto px-6 py-24 max-w-3xl">
                 <h1 className="text-4xl font-bold text-white mb-4">Privacy Policy</h1>
-                <p className="text-slate-400 text-sm mb-12">Last updated: March 4, 2026</p>
+                <p className="text-slate-400 text-sm mb-12">Last updated: December 16, 2026</p>
 
                 <div className="space-y-10 text-slate-300 leading-relaxed">
                     <section>
                         <h2 className="text-xl font-semibold text-white mb-4">1. Data We Collect</h2>
-                        <p>HopeRising collects only what is necessary to provide you with recovery support services. This includes your email address (used for account authentication), and the recovery data you voluntarily enter — such as urge logs, journal entries, and streak counts.</p>
-                        <p className="mt-3">We do not collect your name, phone number, or payment card details directly. Payment information is handled securely by our payment processor (Stripe) and is never stored on our servers.</p>
+                        <p>HopeRising collects your email address and any display name you provide. It stores the information you enter, including journal entries, urge logs, daily check-ins, and recovery goals. The app also records program activity and recovery progress as you use it.</p>
                     </section>
 
                     <section>
                         <h2 className="text-xl font-semibold text-white mb-4">2. How We Use Your Data</h2>
-                        <p>Your data is used exclusively to provide and improve HopeRising services:</p>
-                        <ul className="list-disc list-inside mt-3 space-y-2 text-slate-400">
-                            <li>Authenticating your account and maintaining your session</li>
-                            <li>Displaying your personal recovery stats, streaks, and journals</li>
-                            <li>Generating personalized program recommendations</li>
-                            <li>Improving the platform through anonymized, aggregated analytics</li>
-                        </ul>
-                        <p className="mt-3">We do not sell, rent, or share your personal data with third parties for marketing purposes.</p>
+                        <p>We use this information to sign you in, save and display your entries, and show your progress and patterns over time.</p>
                     </section>
 
                     <section>
-                        <h2 className="text-xl font-semibold text-white mb-4">3. Data Storage &amp; Security</h2>
-                        <p>All data is stored using Firebase (Google Cloud infrastructure) with 256-bit AES encryption at rest and TLS 1.3 in transit. Your recovery data is associated only with your anonymous user ID — not your real-world identity.</p>
-                        <p className="mt-3">We implement industry-standard security practices including access controls, audit logging, and regular security reviews.</p>
+                        <h2 className="text-xl font-semibold text-white mb-4">3. Data Storage</h2>
+                        <p>HopeRising uses Firebase, a Google service, for sign-in and storage of account and recovery records. Vercel hosts the website. Your recovery records are linked to your HopeRising account.</p>
                     </section>
 
                     <section>
-                        <h2 className="text-xl font-semibold text-white mb-4">4. Anonymous Usage</h2>
-                        <p>HopeRising is designed to be as private as possible. You can use the platform without entering your real name. Your recovery journey is your own — we treat it with the discretion it deserves.</p>
+                        <h2 className="text-xl font-semibold text-white mb-4">4. Account Information</h2>
+                        <p>Your account requires an email address. You choose what details to include in your journal, urge notes, and check-ins.</p>
                     </section>
 
                     <section>
-                        <h2 className="text-xl font-semibold text-white mb-4">5. Your Rights (GDPR &amp; CCPA)</h2>
-                        <p>You have the right to access, correct, or delete your personal data at any time. You can request data deletion by emailing <a href="mailto:admin@katestudiosllc.com" className="text-indigo-400 hover:text-indigo-300">admin@katestudiosllc.com</a>. We will process your request within 30 days.</p>
+                        <h2 className="text-xl font-semibold text-white mb-4">5. Data Requests</h2>
+                        <p>To request access to your data, a correction, or deletion of your account and associated data, email <a href="mailto:admin@katestudiosllc.com" className="text-indigo-400 hover:text-indigo-300">admin@katestudiosllc.com</a>.</p>
                     </section>
 
                     <section>
-                        <h2 className="text-xl font-semibold text-white mb-4">6. Cookies</h2>
-                        <p>We use only essential, functional cookies to maintain your logged-in session. We do not use advertising cookies or third-party tracking cookies.</p>
+                        <h2 className="text-xl font-semibold text-white mb-4">6. Browser Storage and Analytics</h2>
+                        <p>HopeRising uses browser storage to maintain your sign-in session. Google Analytics is disabled by default in the web app.</p>
                     </section>
 
                     <section>
                         <h2 className="text-xl font-semibold text-white mb-4">7. Contact</h2>
-                        <p>For any privacy-related questions or requests, contact us at: <a href="mailto:admin@katestudiosllc.com" className="text-indigo-400 hover:text-indigo-300">admin@katestudiosllc.com</a></p>
+                        <p>For privacy questions, email <a href="mailto:admin@katestudiosllc.com" className="text-indigo-400 hover:text-indigo-300">admin@katestudiosllc.com</a>.</p>
                     </section>
                 </div>
             </main>

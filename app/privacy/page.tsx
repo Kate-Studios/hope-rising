@@ -52,7 +52,7 @@ export default function PrivacyPage() {
 
                     <section>
                         <h2 className="text-xl font-semibold text-white mb-4">5. Your Rights (GDPR &amp; CCPA)</h2>
-                        <p>You have the right to access, correct, or delete your personal data at any time. You can request data deletion by emailing <a href="mailto:support@hoperising.app" className="text-indigo-400 hover:text-indigo-300">support@hoperising.app</a>. We will process your request within 30 days.</p>
+                        <p>You have the right to access, correct, or delete your personal data at any time. You can request data deletion by emailing <a href="mailto:admin@katestudiosllc.com" className="text-indigo-400 hover:text-indigo-300">admin@katestudiosllc.com</a>. We will process your request within 30 days.</p>
                     </section>
 
                     <section>
@@ -62,7 +62,7 @@ export default function PrivacyPage() {
 
                     <section>
                         <h2 className="text-xl font-semibold text-white mb-4">7. Contact</h2>
-                        <p>For any privacy-related questions or requests, contact us at: <a href="mailto:support@hoperising.app" className="text-indigo-400 hover:text-indigo-300">support@hoperising.app</a></p>
+                        <p>For any privacy-related questions or requests, contact us at: <a href="mailto:admin@katestudiosllc.com" className="text-indigo-400 hover:text-indigo-300">admin@katestudiosllc.com</a></p>
                     </section>
                 </div>
             </main>

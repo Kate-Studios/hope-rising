@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { getUserProfile } from '@/lib/firebase/firestore'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import {
@@ -62,7 +64,28 @@ export function Sidebar({
     onNavigate?: () => void
 }) {
     const pathname = usePathname()
-    const { signOut } = useAuth()
+    const { user, signOut } = useAuth()
+    const uid = user?.uid
+    const [adminUid, setAdminUid] = useState<string | null>(null)
+
+    useEffect(() => {
+        if (!uid) return
+
+        let active = true
+        getUserProfile(uid)
+            .then(profile => {
+                if (active) setAdminUid(profile?.role === 'admin' ? uid : null)
+            })
+            .catch(() => {
+                if (active) setAdminUid(null)
+            })
+
+        return () => { active = false }
+    }, [uid])
+
+    const items = uid && adminUid === uid
+        ? [...sidebarItems, { title: 'Admin', href: '/admin', icon: ShieldAlert }]
+        : sidebarItems
 
     return (
         <div className={cn("flex h-screen flex-col justify-between border-r border-slate-800 bg-slate-900/50 p-4 backdrop-blur-xl", className)}>
@@ -74,7 +97,7 @@ export function Sidebar({
                     </h1>
                 </div>
                 <nav className="space-y-1">
-                    {sidebarItems.map((item) => (
+                    {items.map((item) => (
                         <Link
                             key={item.href}
                             href={item.href}

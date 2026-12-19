@@ -4,6 +4,7 @@ import { useAuth } from '@/components/providers/auth-provider'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { RecoveryArticleEditor } from '@/components/admin/recovery-article-editor'
 import { Loader2 } from 'lucide-react'
 import { getUserProfile } from '@/lib/firebase/firestore'
 
@@ -70,6 +71,8 @@ export default function AdminPage() {
     return (
         <div className="p-8 space-y-8 bg-slate-950 min-h-screen text-slate-100">
             <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+
+            <RecoveryArticleEditor key={user.uid} />
 
             <div className="grid gap-4 md:grid-cols-4">
                 <Card className="bg-slate-900 border-slate-800">

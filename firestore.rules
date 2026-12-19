@@ -602,6 +602,48 @@ match /partner_checkins/{checkinId} {
   allow write: if false;
 }
 
+    // Recovery Library drafts are private. Published articles are public.
+    function canPublishRecoveryArticles() {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid))
+          .data.get('role', 'user') == 'admin';
+    }
+
+    function validRecoveryArticle(slug, published) {
+      let article = request.resource.data;
+      return slug.size() <= 80
+        && slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+        && article.keys().hasAll(['title', 'summary', 'body', 'featured'])
+        && article.keys().hasOnly(['title', 'summary', 'body', 'featured'])
+        && article.title is string && article.title.size() > 0 && article.title.size() <= 120
+        && article.summary is string && article.summary.size() <= 300
+        && article.body is string && article.body.size() <= 24000
+        && article.featured is bool
+        && (!published || (article.summary.size() > 0 && article.body.size() > 0));
+    }
+
+    match /recovery_article_drafts/{slug} {
+      allow read: if canPublishRecoveryArticles();
+      allow create, update: if canPublishRecoveryArticles()
+        && validRecoveryArticle(slug, false);
+    }
+
+    match /recovery_articles/{slug} {
+      allow read: if true;
+      allow create, update: if canPublishRecoveryArticles()
+        && validRecoveryArticle(slug, true);
+    }
+
+    match /recovery_library/featured {
+      allow get: if true;
+      allow create, update: if canPublishRecoveryArticles()
+        && request.resource.data.keys().hasOnly(['slug'])
+        && request.resource.data.slug is string
+        && request.resource.data.slug.size() <= 80
+        && request.resource.data.slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+        && existsAfter(/databases/$(database)/documents/recovery_articles/$(request.resource.data.slug));
+    }
+
     // Challenge Tasks:
     // Publicly readable (or auth only), but not writable by users (Admin only)
     match /challenge_tasks/{taskId} {
